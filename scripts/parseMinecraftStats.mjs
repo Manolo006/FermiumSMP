@@ -180,7 +180,7 @@ function safeNonNegativeNumber(val) {
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
-const MAX_TOP_ENTRIES = 10;
+const MAX_TOP_ENTRIES = 30;
 
 function sumAndCollectEntries(source, excludeNonBlockUsedItems = false) {
   let total = 0;

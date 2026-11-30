@@ -12,7 +12,11 @@ import { ChunkLoaderPage } from './pages/ChunkLoaderPage';
 import { EnchantingPage } from './pages/EnchantingPage';
 import { ServerStatusPage } from './pages/ServerStatusPage';
 import { StaffPage } from './pages/StaffPage';
+import { LeaderboardPage } from './pages/LeaderboardPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
+import { SECRET_LAB_PATH, SecretHotkeyListener } from './_secret_lab/secretGate';
+
+const SecretRankLabPage = React.lazy(() => import('./_secret_lab/SecretRankLabPage'));
 
 export const App: React.FC = () => {
   return (
@@ -20,6 +24,7 @@ export const App: React.FC = () => {
       <AdminAuthProvider>
         <SiteContentProvider>
           <Router>
+            <SecretHotkeyListener />
             <Layout>
               <Routes>
                 <Route path="/" element={<Home />} />
@@ -38,6 +43,16 @@ export const App: React.FC = () => {
                 <Route path="/tools/archive" element={<ArchivePage />} />
                 <Route path="/tools/status" element={<ServerStatusPage />} />
                 <Route path="/staff" element={<StaffPage />} />
+                <Route path="/classifica" element={<LeaderboardPage />} />
+                <Route path="/leaderboard" element={<LeaderboardPage />} />
+                <Route
+                  path={SECRET_LAB_PATH}
+                  element={
+                    <React.Suspense fallback={null}>
+                      <SecretRankLabPage />
+                    </React.Suspense>
+                  }
+                />
                 <Route path="*" element={<Home />} />
               </Routes>
             </Layout>

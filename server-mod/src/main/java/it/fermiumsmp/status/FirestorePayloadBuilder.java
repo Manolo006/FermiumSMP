@@ -16,7 +16,9 @@ public final class FirestorePayloadBuilder {
 	private static final int MAX_PLAYERS_LIST = 60;
 	private static final int MAX_HISTORY_LIST = 60;
 	private static final int MAX_STATS_PLAYERS = 120;
-	private static final int MAX_TOP_BLOCKS = 10;
+	private static final int PRIMARY_PLAYER_TIER_LIMIT = 30;
+	private static final int MAX_TOP_BLOCKS_PRIMARY = 30;
+	private static final int MAX_TOP_BLOCKS_SECONDARY = 10;
 	private static final long MAX_UPTIME_SECONDS = 315_360_000L;
 	private static final double MAX_MEMORY_MB = 1_048_576.0;
 	private static final Pattern SECTION_CODE_PATTERN = Pattern.compile("\\u00A7.");
@@ -154,20 +156,23 @@ public final class FirestorePayloadBuilder {
 			pFields.add("deaths", intField(clampLong(entry.deaths(), 0L, 100_000_000L)));
 			pFields.add("mobKills", intField(clampLong(entry.mobKills(), 0L, 2_000_000_000L)));
 			pFields.add("distanceKm", doubleField(round1(clampDouble(entry.distanceKm(), 0.0, 100_000_000.0))));
-			pFields.add("carpetScore", intField(clampLong(entry.carpetScore(), 0L, 4_000_000_000L)));
-			pFields.add("topBlocks", buildTopBlocksArray(entry.topBlocks()));
-			pFields.add("topPlacedBlocks", buildTopBlocksArray(entry.topPlacedBlocks()));
-			pFields.add("topKilledMobs", buildTopBlocksArray(entry.topKilledMobs()));
+			pFields.add("carpetScore", intField(clampLong(entry.carpetScore(), 0L, 2_000_000_000L)));
+			int maxTopItems = values.size() < PRIMARY_PLAYER_TIER_LIMIT
+				? MAX_TOP_BLOCKS_PRIMARY
+				: MAX_TOP_BLOCKS_SECONDARY;
+			pFields.add("topBlocks", buildTopBlocksArray(entry.topBlocks(), maxTopItems));
+			pFields.add("topPlacedBlocks", buildTopBlocksArray(entry.topPlacedBlocks(), maxTopItems));
+			pFields.add("topKilledMobs", buildTopBlocksArray(entry.topKilledMobs(), maxTopItems));
 			values.add(wrapMap(pFields));
 		}
 		return wrapArray(values);
 	}
 
-	private static JsonObject buildTopBlocksArray(List<PlayerStatsModel.TopBlock> blocks) {
+	private static JsonObject buildTopBlocksArray(List<PlayerStatsModel.TopBlock> blocks, int maxTopItems) {
 		JsonArray values = new JsonArray();
 		if (blocks != null) {
 			for (PlayerStatsModel.TopBlock block : blocks) {
-				if (values.size() >= MAX_TOP_BLOCKS) {
+				if (values.size() >= maxTopItems) {
 					break;
 				}
 				if (block == null || block.id() == null || block.id().isBlank()) {

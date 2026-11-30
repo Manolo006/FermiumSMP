@@ -5,12 +5,23 @@ import { LIVE_STATS_JSON_URL } from '../config/links';
 import { defaultMemberStats } from '../data/memberStats';
 import type { MemberStatTopBlock, MemberStats } from '../types';
 
+const MAX_BREAKDOWN_ITEMS = 30;
+
+export interface PlayerStatsLiveResult {
+  stats: MemberStats[];
+  updatedAtMs: number | null;
+  source: 'firestore' | 'fallback' | 'default';
+}
+
 function toFiniteNumber(val: unknown, fallback = 0): number {
   const n = typeof val === 'number' ? val : Number(val);
   return Number.isFinite(n) && n >= 0 ? n : fallback;
 }
 
-function normalizeBreakdownEntries(raw: unknown, maxItems = 10): MemberStatTopBlock[] {
+function normalizeBreakdownEntries(
+  raw: unknown,
+  maxItems = MAX_BREAKDOWN_ITEMS
+): MemberStatTopBlock[] {
   if (!Array.isArray(raw)) return [];
   const items: MemberStatTopBlock[] = [];
   for (const item of raw.slice(0, maxItems)) {
@@ -31,7 +42,7 @@ function normalizeMemberStatsEntry(raw: unknown): MemberStats | null {
   const obj = raw as Record<string, unknown>;
   if (typeof obj.name !== 'string' || !obj.name.trim()) return null;
 
-  const topBlocks = normalizeBreakdownEntries(obj.topBlocks, 10);
+  const topBlocks = normalizeBreakdownEntries(obj.topBlocks, MAX_BREAKDOWN_ITEMS);
 
   return {
     name: obj.name.trim(),
@@ -45,20 +56,34 @@ function normalizeMemberStatsEntry(raw: unknown): MemberStats | null {
     carpetScore: Math.round(toFiniteNumber(obj.carpetScore)),
     topBlocks,
     ...(Array.isArray(obj.topPlacedBlocks)
-      ? { topPlacedBlocks: normalizeBreakdownEntries(obj.topPlacedBlocks, 10) }
+      ? {
+          topPlacedBlocks: normalizeBreakdownEntries(
+            obj.topPlacedBlocks,
+            MAX_BREAKDOWN_ITEMS
+          ),
+        }
       : {}),
     ...(Array.isArray(obj.topKilledMobs)
-      ? { topKilledMobs: normalizeBreakdownEntries(obj.topKilledMobs, 10) }
+      ? {
+          topKilledMobs: normalizeBreakdownEntries(
+            obj.topKilledMobs,
+            MAX_BREAKDOWN_ITEMS
+          ),
+        }
       : {}),
   };
 }
 
 /**
- * Reads live player statistics synced to Firestore (`server_status/player_stats`)
+ * Reads live player statistics + sync timestamp from Firestore (`server_status/player_stats`)
  * and falls back silently to `LIVE_STATS_JSON_URL` / `./stats.json` until populated.
  */
-export function usePlayerStats(): MemberStats[] {
-  const [statsList, setStatsList] = useState<MemberStats[]>(defaultMemberStats);
+export function usePlayerStatsLive(): PlayerStatsLiveResult {
+  const [result, setResult] = useState<PlayerStatsLiveResult>({
+    stats: defaultMemberStats,
+    updatedAtMs: null,
+    source: 'default',
+  });
   const firestoreActiveRef = useRef(false);
 
   useEffect(() => {
@@ -74,14 +99,19 @@ export function usePlayerStats(): MemberStats[] {
         ref,
         (snap) => {
           if (cancelled || !snap.exists()) return;
-          const raw = snap.data() as { players?: unknown };
+          const raw = snap.data() as { players?: unknown; updatedAtMs?: unknown };
           if (!Array.isArray(raw.players)) return;
           const normalized = raw.players
             .map(normalizeMemberStatsEntry)
             .filter((item): item is MemberStats => item !== null);
           if (normalized.length > 0) {
             firestoreActiveRef.current = true;
-            setStatsList(normalized);
+            const rawTs = toFiniteNumber(raw.updatedAtMs, 0);
+            setResult({
+              stats: normalized,
+              updatedAtMs: rawTs > 0 ? rawTs : null,
+              source: 'firestore',
+            });
           }
         },
         () => {
@@ -107,7 +137,11 @@ export function usePlayerStats(): MemberStats[] {
             .map(normalizeMemberStatsEntry)
             .filter((item): item is MemberStats => item !== null);
           if (normalized.length > 0 && !firestoreActiveRef.current) {
-            setStatsList(normalized);
+            setResult({
+              stats: normalized,
+              updatedAtMs: null,
+              source: 'fallback',
+            });
             return;
           }
         } catch {
@@ -124,5 +158,12 @@ export function usePlayerStats(): MemberStats[] {
     };
   }, []);
 
-  return statsList;
+  return result;
+}
+
+/**
+ * Backward-compatible hook returning only the normalized stats list.
+ */
+export function usePlayerStats(): MemberStats[] {
+  return usePlayerStatsLive().stats;
 }

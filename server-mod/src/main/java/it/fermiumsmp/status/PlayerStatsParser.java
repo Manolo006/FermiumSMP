@@ -17,7 +17,7 @@ import java.util.regex.Pattern;
  * matching {@code scripts/parseMinecraftStats.mjs} on the website.
  */
 public final class PlayerStatsParser {
-	private static final int MAX_TOP_ENTRIES = 10;
+	private static final int MAX_TOP_ENTRIES = 30;
 	private static final Pattern NON_HEX_PATTERN = Pattern.compile("[^a-fA-F0-9]");
 	private static final Pattern MINECRAFT_PREFIX_PATTERN = Pattern.compile("^minecraft:", Pattern.CASE_INSENSITIVE);
 

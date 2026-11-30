@@ -129,7 +129,7 @@ rules_version = '2';
 // Collection: server_status
 // Document ID: 'player_stats' (strictly enforced single live player statistics document)
 // Fields (publicly readable, no PII):
-//   - players: list<map> (required, max 120 items; inspected entries: {name: 1..40 string, uuid?: <=36 string, playTimeHours: 0..1000000 number, blocksMined: 0..2000000000 number, blocksPlaced: 0..2000000000 number, deaths: 0..100000000 number, mobKills: 0..2000000000 number, distanceKm: 0..100000000 number, carpetScore: 0..2000000000 number, topBlocks: list<map> (required, max 10 items; {id: 1..80 string, label: 1..80 string, count: 0..2000000000 number}), topPlacedBlocks?: list<map> (optional, max 10 items; same entry schema), topKilledMobs?: list<map> (optional, max 10 items; same entry schema)})
+//   - players: list<map> (required, max 120 items; inspected entries: {name: 1..40 string, uuid?: <=36 string, playTimeHours: 0..1000000 number, blocksMined: 0..2000000000 number, blocksPlaced: 0..2000000000 number, deaths: 0..100000000 number, mobKills: 0..2000000000 number, distanceKm: 0..100000000 number, carpetScore: 0..2000000000 number, topBlocks: list<map> (required, max 30 items; {id: 1..80 string, label: 1..80 string, count: 0..2000000000 number}), topPlacedBlocks?: list<map> (optional, max 30 items; same entry schema), topKilledMobs?: list<map> (optional, max 30 items; same entry schema)})
 //   - updatedAtMs: number (required, > 0)
 //   - updatedAt: timestamp (optional)
 //
@@ -377,7 +377,7 @@ service cloud.firestore {
 
     function isValidTopBlocksList(blocks) {
       return blocks is list &&
-        blocks.size() <= 10 &&
+        blocks.size() <= 30 &&
         (blocks.size() < 1 || isValidTopBlockEntry(blocks[0])) &&
         (blocks.size() < 2 || isValidTopBlockEntry(blocks[1]));
     }

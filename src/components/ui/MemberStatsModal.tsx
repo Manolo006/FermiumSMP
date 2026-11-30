@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import {
   ArrowLeft,
@@ -24,12 +24,9 @@ import type {
   MemberStats,
 } from '../../types';
 import type { MemberCardOriginRects } from './MemberCard';
+import { BlockTextureIcon, MobTextureIcon } from './MinecraftTextureIcon';
 import { getMemberSkinUrls } from '../../data/members';
 import { useLanguage } from '../../i18n/LanguageContext';
-import {
-  getMinecraftBlockIconCandidates,
-  getMinecraftMobIconCandidates,
-} from '../../utils/mcBlockIcons';
 
 type BreakdownCategory = 'mined' | 'placed' | 'mobs';
 
@@ -46,68 +43,6 @@ interface MemberStatsModalProps {
   onPrev: () => void;
   onNext: () => void;
 }
-
-const VanillaTextureIcon: React.FC<{
-  assetId: string;
-  label: string;
-  getCandidates: (id: string) => string[];
-  fallbackIcon: React.ReactNode;
-}> = ({ assetId, label, getCandidates, fallbackIcon }) => {
-  const candidates = useMemo(() => getCandidates(assetId), [assetId, getCandidates]);
-  const [candidateIdx, setCandidateIdx] = useState(0);
-
-  useEffect(() => {
-    setCandidateIdx(0);
-  }, [assetId]);
-
-  const src = candidates[candidateIdx];
-  if (!src) {
-    return (
-      <div
-        data-block-icon
-        aria-label={label}
-        className="w-6 h-6 rounded border border-white/10 bg-[#181C24] flex items-center justify-center shrink-0"
-      >
-        {fallbackIcon}
-      </div>
-    );
-  }
-
-  return (
-    <img
-      data-block-icon
-      src={src}
-      alt={label}
-      onError={() => setCandidateIdx((prev) => prev + 1)}
-      style={{ imageRendering: 'pixelated' }}
-      className="w-6 h-6 rounded border border-white/10 bg-[#181C24] shrink-0 object-contain"
-    />
-  );
-};
-
-const BlockTextureIcon: React.FC<{ blockId: string; label: string }> = ({
-  blockId,
-  label,
-}) => (
-  <VanillaTextureIcon
-    assetId={blockId}
-    label={label}
-    getCandidates={getMinecraftBlockIconCandidates}
-    fallbackIcon={<Box className="w-3.5 h-3.5 text-text-muted" />}
-  />
-);
-
-const MobTextureIcon: React.FC<{ mobId: string; label: string }> = ({
-  mobId,
-  label,
-}) => (
-  <VanillaTextureIcon
-    assetId={mobId}
-    label={label}
-    getCandidates={getMinecraftMobIconCandidates}
-    fallbackIcon={<Swords className="w-3.5 h-3.5 text-purple-300" />}
-  />
-);
 
 const ROLE_THEME: Record<
   MemberRoleGroup,
@@ -204,6 +139,7 @@ export const MemberStatsModal: React.FC<MemberStatsModalProps> = ({
   const isIt = lang === 'it';
   const [skinMode, setSkinMode] = useState<'bust' | 'full'>('bust');
   const [activeBreakdown, setActiveBreakdown] = useState<BreakdownCategory | null>(null);
+  const [showAllBreakdown, setShowAllBreakdown] = useState(false);
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const backdropRef = useRef<HTMLDivElement | null>(null);
@@ -370,6 +306,7 @@ export const MemberStatsModal: React.FC<MemberStatsModalProps> = ({
   }, [onNext]);
 
   useEffect(() => {
+    setShowAllBreakdown(false);
     if (!member) {
       wasOpenRef.current = false;
       isClosingRef.current = false;
@@ -378,6 +315,10 @@ export const MemberStatsModal: React.FC<MemberStatsModalProps> = ({
       setActiveBreakdown(null);
     }
   }, [member]);
+
+  useEffect(() => {
+    setShowAllBreakdown(false);
+  }, [activeBreakdown]);
 
   useEffect(() => {
     if (!member) return;
@@ -1199,23 +1140,43 @@ export const MemberStatsModal: React.FC<MemberStatsModalProps> = ({
                     </span>
                     {activeBreakdownMeta.items.length > 0 && (
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/[0.06] border border-white/10 text-text-secondary shrink-0">
-                        Top {activeBreakdownMeta.items.length}
+                        Top {showAllBreakdown ? activeBreakdownMeta.items.length : Math.min(10, activeBreakdownMeta.items.length)}
                       </span>
                     )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setActiveBreakdown(null)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-mono bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-text-secondary hover:text-white transition-colors cursor-pointer active:scale-[0.96]"
-                  >
-                    <ArrowLeft className="w-3 h-3" />
-                    <span>{isIt ? 'Riepilogo' : 'Summary'}</span>
-                  </button>
+                  <div className="flex items-center gap-2">
+                    {activeBreakdownMeta.items.length > 10 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllBreakdown((prev) => !prev)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-mono bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-accent-cyan hover:text-accent-cyan-hover transition-colors cursor-pointer active:scale-[0.96]"
+                      >
+                        {showAllBreakdown
+                          ? isIt
+                            ? 'Mostra Top 10'
+                            : 'Show Top 10'
+                          : isIt
+                            ? `Mostra tutti (${activeBreakdownMeta.items.length})`
+                            : `Show all (${activeBreakdownMeta.items.length})`}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setActiveBreakdown(null)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-mono bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-text-secondary hover:text-white transition-colors cursor-pointer active:scale-[0.96]"
+                    >
+                      <ArrowLeft className="w-3 h-3" />
+                      <span>{isIt ? 'Riepilogo' : 'Summary'}</span>
+                    </button>
+                  </div>
                 </div>
 
                 {activeBreakdownMeta.items.length > 0 ? (
                   <div className="max-h-56 overflow-y-auto pr-1 space-y-2">
-                    {activeBreakdownMeta.items.map((item, idx) => {
+                    {(showAllBreakdown
+                      ? activeBreakdownMeta.items
+                      : activeBreakdownMeta.items.slice(0, 10)
+                    ).map((item, idx) => {
                       const rankPos = idx + 1;
                       const barPct = Math.max(
                         8,
@@ -1274,8 +1235,8 @@ export const MemberStatsModal: React.FC<MemberStatsModalProps> = ({
                   <div className="rounded-xl bg-white/[0.02] border border-white/[0.06] px-4 py-6 text-center text-xs font-mono text-text-secondary">
                     {activeBreakdownMeta.total > 0
                       ? isIt
-                        ? 'Classifica dettagliata pronta: aggiorna la mod server a v1.2.0 e le regole Firebase per popolare questa lista in automatico.'
-                        : 'Detailed breakdown ready: update the server mod to v1.2.0 and Firebase rules to populate this list automatically.'
+                        ? 'Classifica dettagliata pronta: aggiorna la mod server a v1.3.0 e le regole Firebase per popolare questa lista in automatico.'
+                        : 'Detailed breakdown ready: update the server mod to v1.3.0 and Firebase rules to populate this list automatically.'
                       : isIt
                         ? 'Nessun dato registrato per questa categoria.'
                         : 'No recorded stats in this category yet.'}

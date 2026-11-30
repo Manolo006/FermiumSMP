@@ -209,6 +209,36 @@ class TelemetryUnitTest {
 	}
 
 	@Test
+	void playerStatsParserCapsTopBreakdownsAtThirtyEntries() {
+		JsonObject mined = new JsonObject();
+		JsonObject used = new JsonObject();
+		JsonObject killed = new JsonObject();
+		for (int i = 0; i < 40; i++) {
+			mined.addProperty("minecraft:stone_" + i, 1000 - i);
+			used.addProperty("minecraft:deepslate_" + i, 800 - i);
+			killed.addProperty("minecraft:zombie_" + i, 500 - i);
+		}
+		JsonObject stats = new JsonObject();
+		stats.add("minecraft:mined", mined);
+		stats.add("minecraft:used", used);
+		stats.add("minecraft:killed", killed);
+		JsonObject root = new JsonObject();
+		root.add("stats", stats);
+
+		PlayerStatsModel.PlayerStatsEntry entry = PlayerStatsParser.parse(
+			"Manolo006",
+			"01c530a3-5f97-448f-a25d-5cdd01c65715",
+			root
+		);
+
+		assertEquals(30, entry.topBlocks().size());
+		assertEquals(30, entry.topPlacedBlocks().size());
+		assertEquals(30, entry.topKilledMobs().size());
+		assertEquals("stone_0", entry.topBlocks().get(0).id());
+		assertEquals("stone_29", entry.topBlocks().get(29).id());
+	}
+
+	@Test
 	void playerStatsScannerReadsWhitelistUsercacheAndSkipsUntrackedBots(@TempDir Path dir) throws IOException {
 		Path statsDir = dir.resolve("world").resolve("stats");
 		Files.createDirectories(statsDir);
@@ -254,7 +284,7 @@ class TelemetryUnitTest {
 		List<PlayerStatsModel.TopBlock> manyBlocks = new ArrayList<>();
 		List<PlayerStatsModel.TopBlock> manyPlaced = new ArrayList<>();
 		List<PlayerStatsModel.TopBlock> manyMobs = new ArrayList<>();
-		for (int i = 0; i < 12; i++) {
+		for (int i = 0; i < 35; i++) {
 			manyBlocks.add(new PlayerStatsModel.TopBlock("stone_" + i, "Stone " + i, 500 - i * 10));
 			manyPlaced.add(new PlayerStatsModel.TopBlock("piston_" + i, "Piston " + i, 400 - i * 10));
 			manyMobs.add(new PlayerStatsModel.TopBlock("zombie_" + i, "Zombie " + i, 300 - i * 10));
@@ -262,6 +292,7 @@ class TelemetryUnitTest {
 
 		List<PlayerStatsModel.PlayerStatsEntry> manyPlayers = new ArrayList<>();
 		for (int i = 0; i < 140; i++) {
+			long carpet = i == 0 ? 3_500_000_000L : 1200 + i;
 			manyPlayers.add(new PlayerStatsModel.PlayerStatsEntry(
 				"LongPlayer_" + i + "_" + "z".repeat(45),
 				"01c530a35f97448fa25d5cdd01c65715-overflow",
@@ -271,7 +302,7 @@ class TelemetryUnitTest {
 				2,
 				50,
 				19.87,
-				1200 + i,
+				carpet,
 				manyBlocks,
 				manyPlaced,
 				manyMobs
@@ -279,6 +310,10 @@ class TelemetryUnitTest {
 		}
 
 		String docJson = FirestorePayloadBuilder.toPlayerStatsDocumentJson(manyPlayers, 1_700_000_000_000L);
+		assertTrue(
+			docJson.getBytes(StandardCharsets.UTF_8).length < 900_000,
+			"Expected serialized Firestore JSON payload comfortably below 1 MiB limit"
+		);
 		JsonObject root = JsonParser.parseString(docJson).getAsJsonObject();
 		JsonObject fields = root.getAsJsonObject("fields");
 
@@ -304,13 +339,27 @@ class TelemetryUnitTest {
 		assertTrue(p0.getAsJsonObject("deaths").has("integerValue"));
 		assertTrue(p0.getAsJsonObject("mobKills").has("integerValue"));
 		assertTrue(p0.getAsJsonObject("carpetScore").has("integerValue"));
+		assertTrue(
+			Long.parseLong(p0.getAsJsonObject("carpetScore").get("integerValue").getAsString()) <= 2_000_000_000L
+		);
 
-		for (String arrKey : List.of("topBlocks", "topPlacedBlocks", "topKilledMobs")) {
-			JsonArray arr = p0.getAsJsonObject(arrKey).getAsJsonObject("arrayValue").getAsJsonArray("values");
-			assertEquals(10, arr.size(), "Expected max 10 items in " + arrKey);
-			JsonObject item0 = arr.get(0).getAsJsonObject().getAsJsonObject("mapValue").getAsJsonObject("fields");
-			assertEquals(Set.of("id", "label", "count"), item0.keySet());
-			assertTrue(item0.getAsJsonObject("count").has("integerValue"));
+		for (int playerIdx : List.of(0, 29)) {
+			JsonObject pFields = pArr.get(playerIdx).getAsJsonObject().getAsJsonObject("mapValue").getAsJsonObject("fields");
+			for (String arrKey : List.of("topBlocks", "topPlacedBlocks", "topKilledMobs")) {
+				JsonArray arr = pFields.getAsJsonObject(arrKey).getAsJsonObject("arrayValue").getAsJsonArray("values");
+				assertEquals(30, arr.size(), "Expected max 30 items in " + arrKey + " for primary tier player #" + playerIdx);
+				JsonObject item0 = arr.get(0).getAsJsonObject().getAsJsonObject("mapValue").getAsJsonObject("fields");
+				assertEquals(Set.of("id", "label", "count"), item0.keySet());
+				assertTrue(item0.getAsJsonObject("count").has("integerValue"));
+			}
+		}
+
+		for (int playerIdx : List.of(30, 119)) {
+			JsonObject pFields = pArr.get(playerIdx).getAsJsonObject().getAsJsonObject("mapValue").getAsJsonObject("fields");
+			for (String arrKey : List.of("topBlocks", "topPlacedBlocks", "topKilledMobs")) {
+				JsonArray arr = pFields.getAsJsonObject(arrKey).getAsJsonObject("arrayValue").getAsJsonArray("values");
+				assertEquals(10, arr.size(), "Expected max 10 items in " + arrKey + " for secondary tier player #" + playerIdx);
+			}
 		}
 	}
 }

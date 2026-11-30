@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { BarChart3, Search, UserPlus, X } from 'lucide-react';
 import type { Member, MemberRoleGroup, MemberStats } from '../../types';
 import {
@@ -13,6 +14,11 @@ import { Badge } from '../ui/Badge';
 import { MemberCard, type MemberCardOriginRects } from '../ui/MemberCard';
 import { MemberStatsModal } from '../ui/MemberStatsModal';
 import { MemberFormModal } from '../admin/AdminModals';
+import {
+  isSecretKeyword,
+  SECRET_LAB_PATH,
+  unlockSecretLab,
+} from '../../_secret_lab/secretGate';
 
 type MemberRoleFilter = 'all' | MemberRoleGroup;
 
@@ -23,6 +29,7 @@ function normalizeUuid(uuid?: string): string {
 export const MembersPreview: React.FC = () => {
   const { t, lang } = useLanguage();
   const isIt = lang === 'it';
+  const navigate = useNavigate();
   const { isAdmin } = useAdminAuth();
   const { members, saveMember, deleteMember } = useSiteContent();
 
@@ -158,7 +165,16 @@ export const MembersPreview: React.FC = () => {
                 id="member-search"
                 type="text"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (isSecretKeyword(val)) {
+                    setSearchQuery('');
+                    unlockSecretLab();
+                    navigate(SECRET_LAB_PATH);
+                    return;
+                  }
+                  setSearchQuery(val);
+                }}
                 placeholder={t.members.searchPlaceholder}
                 className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-base sm:text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent-cyan/60 transition-colors"
               />
