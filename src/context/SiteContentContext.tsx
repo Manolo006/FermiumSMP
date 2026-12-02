@@ -7,10 +7,17 @@ import {
   serverTimestamp,
   setDoc,
 } from 'firebase/firestore';
-import type { GallerySlot, Member, MemberRoleGroup, ProjectSlot } from '../types';
+import type {
+  GallerySlot,
+  Member,
+  MemberRoleGroup,
+  ProjectSlot,
+  TimelineEventItem,
+} from '../types';
 import { membersList as defaultMembers, sortMembersByRole } from '../data/members';
 import { projectSlots as defaultProjects } from '../data/projects';
 import { gallerySlots as defaultGallery } from '../data/gallery';
+import { defaultTimelineEvents, sortTimelineEvents } from '../data/timeline';
 import { getFirebaseServices } from '../config/firebase';
 import { useAdminAuth } from './AdminAuthContext';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -51,6 +58,7 @@ interface CmsOverlayState {
   gallery: Record<string, OverlayEntry<GallerySlot>>;
   videos: Record<string, OverlayEntry<ManagedVideoRef>>;
   schematics: Record<string, OverlayEntry<ManagedSchematicItem>>;
+  timeline: Record<string, OverlayEntry<TimelineEventItem>>;
 }
 
 const EMPTY_OVERLAY: CmsOverlayState = {
@@ -59,6 +67,7 @@ const EMPTY_OVERLAY: CmsOverlayState = {
   gallery: {},
   videos: {},
   schematics: {},
+  timeline: {},
 };
 
 function fnv1aHex(input: string): string {
@@ -101,6 +110,7 @@ function readCachedOverlay(): CmsOverlayState {
       gallery: parsed.gallery || {},
       videos: parsed.videos || {},
       schematics: parsed.schematics || {},
+      timeline: parsed.timeline || {},
     };
   } catch {
     return EMPTY_OVERLAY;
@@ -120,6 +130,7 @@ function writeCachedOverlay(overlay: CmsOverlayState): void {
         projects: {},
         gallery: {},
         schematics: {},
+        timeline: {},
       };
       window.localStorage.setItem(CMS_OVERLAY_STORAGE_KEY, JSON.stringify(compact));
     } catch {
@@ -154,6 +165,7 @@ interface SiteContentContextType {
   gallery: GallerySlot[];
   videos: ManagedVideoRef[];
   schematics: ManagedSchematicItem[];
+  timeline: TimelineEventItem[];
   firestoreConnected: boolean;
   saveMember: (input: {
     id?: string;
@@ -174,6 +186,10 @@ interface SiteContentContextType {
   deleteVideo: (id: string) => Promise<void>;
   saveSchematic: (item: ManagedSchematicItem) => Promise<void>;
   deleteSchematic: (id: string) => Promise<void>;
+  saveTimelineEvent: (
+    input: Omit<TimelineEventItem, 'id'> & { id?: string }
+  ) => Promise<void>;
+  deleteTimelineEvent: (id: string) => Promise<void>;
 }
 
 const SiteContentContext = createContext<SiteContentContextType | undefined>(undefined);
@@ -301,6 +317,7 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
     bindCollection('cms_gallery', 'gallery');
     bindCollection('cms_videos', 'videos');
     bindCollection('cms_schematics', 'schematics');
+    bindCollection('cms_timeline', 'timeline');
 
     return () => {
       unsubs.forEach((u) => u());
@@ -327,6 +344,10 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
     () => new Set(staticSchematics.map((s) => s.id)),
     [staticSchematics]
   );
+  const staticTimelineIds = useMemo(
+    () => new Set(defaultTimelineEvents.map((ev) => ev.id)),
+    []
+  );
 
   const members = useMemo(
     () => sortMembersByRole(mergeStaticAndOverlay(staticMembers, overlay.members)),
@@ -351,6 +372,11 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const schematics = useMemo(
     () => mergeStaticAndOverlay(staticSchematics, overlay.schematics),
     [staticSchematics, overlay.schematics]
+  );
+
+  const timeline = useMemo(
+    () => sortTimelineEvents(mergeStaticAndOverlay(defaultTimelineEvents, overlay.timeline)),
+    [overlay.timeline]
   );
 
   const requireAuthorizedFirestore = useCallback(async () => {
@@ -611,6 +637,54 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
     [requireAuthorizedFirestore, staticSchematicIds]
   );
 
+  // --- CRUD TIMELINE ---
+  const saveTimelineEvent = useCallback(
+    async (input: Omit<TimelineEventItem, 'id'> & { id?: string }) => {
+      const db = await requireAuthorizedFirestore();
+      const title = input.title.trim();
+      if (!title) {
+        throw new Error(
+          isIt ? 'Inserisci il titolo della tappa.' : 'Enter a milestone title.'
+        );
+      }
+      const safeDay = Math.max(0, Math.min(100000, Math.round(Number(input.day) || 0)));
+      const docId = input.id?.trim() || makeSlugId('tl', `day-${safeDay}-${title}`);
+      const payload: Record<string, unknown> = {
+        id: docId,
+        day: safeDay,
+        dateIso: (input.dateIso || '').trim(),
+        title,
+        titleEn: (input.titleEn || title).trim(),
+        subtitle: (input.subtitle || '').trim(),
+        subtitleEn: (input.subtitleEn || input.subtitle || '').trim(),
+        category: input.category || 'milestone',
+        isMajor: Boolean(input.isMajor),
+        versionTag: (input.versionTag || '').trim(),
+        imageUrl: (input.imageUrl || '').trim(),
+        deleted: false,
+        updatedAt: serverTimestamp(),
+      };
+      await setDoc(doc(db, 'cms_timeline', docId), payload);
+    },
+    [isIt, requireAuthorizedFirestore]
+  );
+
+  const deleteTimelineEvent = useCallback(
+    async (id: string) => {
+      const db = await requireAuthorizedFirestore();
+      if (staticTimelineIds.has(id)) {
+        await setDoc(doc(db, 'cms_timeline', id), {
+          id,
+          deleted: true,
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        await deleteDoc(doc(db, 'cms_timeline', id));
+      }
+    },
+    [requireAuthorizedFirestore, staticTimelineIds]
+  );
+
   return (
     <SiteContentContext.Provider
       value={{
@@ -619,6 +693,7 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
         gallery,
         videos,
         schematics,
+        timeline,
         firestoreConnected,
         saveMember,
         updateMemberRole,
@@ -631,6 +706,8 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
         deleteVideo,
         saveSchematic,
         deleteSchematic,
+        saveTimelineEvent,
+        deleteTimelineEvent,
       }}
     >
       {children}

@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   Check,
   FolderGit2,
+  History,
   Image as ImageIcon,
   KeyRound,
   Loader2,
@@ -30,6 +31,7 @@ import {
   MemberFormModal,
   ProjectFormModal,
   SchematicFormModal,
+  TimelineEventFormModal,
   VideoFormModal,
 } from '../components/admin/AdminModals';
 
@@ -56,12 +58,14 @@ export const StaffPage: React.FC = () => {
     gallery,
     videos,
     schematics,
+    timeline,
     firestoreConnected,
     saveMember,
     saveProject,
     addGalleryPhoto,
     addVideo,
     saveSchematic,
+    saveTimelineEvent,
   } = useSiteContent();
 
   const [emailsInput, setEmailsInput] = useState(() =>
@@ -74,7 +78,7 @@ export const StaffPage: React.FC = () => {
 
   // Quick Modals inside /staff dashboard
   const [openModal, setOpenModal] = useState<
-    null | 'member' | 'project' | 'gallery' | 'video' | 'schematic'
+    null | 'member' | 'project' | 'gallery' | 'video' | 'schematic' | 'timeline'
   >(null);
 
   const handleSaveEmails = async () => {
@@ -175,6 +179,18 @@ export const StaffPage: React.FC = () => {
       addLabelIt: 'Carica .litematic',
       addLabelEn: 'Upload .litematic',
       onJump: () => navigate('/tools/archive'),
+    },
+    {
+      key: 'timeline' as const,
+      titleIt: 'Timeline Storica',
+      titleEn: 'Server Timeline',
+      count: timeline.length,
+      descIt: 'Aggiungi tappe, cambi versione e screenshot sul giorno esatto del mondo.',
+      descEn: 'Add milestones, version updates and screenshots synced to server day.',
+      icon: History,
+      addLabelIt: 'Aggiungi Tappa',
+      addLabelEn: 'Add Milestone',
+      onJump: () => navigate('/timeline'),
     },
   ];
 
@@ -443,6 +459,11 @@ export const StaffPage: React.FC = () => {
         isOpen={openModal === 'schematic'}
         onClose={() => setOpenModal(null)}
         onSave={saveSchematic}
+      />
+      <TimelineEventFormModal
+        isOpen={openModal === 'timeline'}
+        onClose={() => setOpenModal(null)}
+        onSave={saveTimelineEvent}
       />
     </div>
   );

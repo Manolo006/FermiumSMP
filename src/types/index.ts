@@ -122,3 +122,26 @@ export interface LiveServerStatus {
   history?: ServerStatusSample[];
   updatedAtMs: number;
 }
+
+export type TimelineCategory =
+  | 'launch'
+  | 'version'
+  | 'milestone'
+  | 'perimeter'
+  | 'farm'
+  | 'build';
+
+export interface TimelineEventItem {
+  id: string;
+  day: number;
+  dateIso: string;
+  title: string;
+  titleEn?: string;
+  subtitle?: string;
+  subtitleEn?: string;
+  category: TimelineCategory;
+  isMajor: boolean;
+  versionTag?: string;
+  imageUrl?: string;
+  createdAt?: number;
+}

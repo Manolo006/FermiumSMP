@@ -13,6 +13,7 @@ import { EnchantingPage } from './pages/EnchantingPage';
 import { ServerStatusPage } from './pages/ServerStatusPage';
 import { StaffPage } from './pages/StaffPage';
 import { LeaderboardPage } from './pages/LeaderboardPage';
+import { TimelinePage } from './pages/TimelinePage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
 import { SECRET_LAB_PATH, SecretHotkeyListener } from './_secret_lab/secretGate';
 
@@ -34,7 +35,7 @@ export const App: React.FC = () => {
                 <Route path="/projects" element={<PlaceholderPage title="Projects" />} />
                 <Route path="/projects/:id" element={<PlaceholderPage title="Project Detail" />} />
                 <Route path="/gallery" element={<PlaceholderPage title="Gallery" />} />
-                <Route path="/timeline" element={<PlaceholderPage title="Timeline" />} />
+                <Route path="/timeline" element={<TimelinePage />} />
                 <Route path="/world" element={<WorldMapPage />} />
                 <Route path="/tools/storage" element={<TmcToolsPage />} />
                 <Route path="/tools/calculators" element={<TmcToolsPage />} />

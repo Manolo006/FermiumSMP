@@ -2,17 +2,33 @@ import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
   Box,
+  Calendar,
   Check,
+  Clock,
   ImagePlus,
   Loader2,
   RefreshCw,
+  Star,
   Upload,
   UserPlus,
   Video as VideoIcon,
   X,
 } from 'lucide-react';
-import type { Member, MemberRoleGroup, ProjectCategoryKey, ProjectSlot } from '../../types';
+import type {
+  Member,
+  MemberRoleGroup,
+  ProjectCategoryKey,
+  ProjectSlot,
+  TimelineCategory,
+  TimelineEventItem,
+} from '../../types';
 import { getMemberSkinUrls } from '../../data/members';
+import {
+  dateIsoToServerDay,
+  getCurrentServerDayAndDate,
+  serverDayToDateIso,
+  TIMELINE_CATEGORY_META,
+} from '../../data/timeline';
 import type { ManagedSchematicItem } from '../../context/SiteContentContext';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { extractTikTokVideoId, extractYouTubeId } from '../../data/media';
@@ -1252,6 +1268,448 @@ export const SchematicFormModal: React.FC<SchematicFormModalProps> = ({
           >
             {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             <span>{isIt ? 'Salva Schematic' : 'Save Schematic'}</span>
+          </button>
+        </div>
+      </form>
+    </ModalShell>
+  );
+};
+
+// ============================================================================
+// 6. TIMELINE EVENT MODAL (Title + Image + Auto Server Day/Date)
+// ============================================================================
+interface TimelineEventFormModalProps {
+  isOpen: boolean;
+  initialEvent?: TimelineEventItem | null;
+  onClose: () => void;
+  onSave: (input: Omit<TimelineEventItem, 'id'> & { id?: string }) => Promise<void>;
+}
+
+const TIMELINE_CATEGORIES: TimelineCategory[] = [
+  'milestone',
+  'version',
+  'perimeter',
+  'farm',
+  'build',
+  'launch',
+];
+
+export const TimelineEventFormModal: React.FC<TimelineEventFormModalProps> = ({
+  isOpen,
+  initialEvent,
+  onClose,
+  onSave,
+}) => {
+  const { lang } = useLanguage();
+  const isIt = lang === 'it';
+
+  const [title, setTitle] = useState('');
+  const [subtitle, setSubtitle] = useState('');
+  const [category, setCategory] = useState<TimelineCategory>('milestone');
+  const [isMajor, setIsMajor] = useState<boolean>(true);
+  const [versionTag, setVersionTag] = useState('');
+  const [day, setDay] = useState<number>(0);
+  const [dateIso, setDateIso] = useState<string>('');
+  const [imageUrl, setImageUrl] = useState<string>('');
+  const [imageMeta, setImageMeta] = useState<string>('');
+
+  const [compressing, setCompressing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const nowServer = getCurrentServerDayAndDate();
+    if (initialEvent) {
+      setTitle(initialEvent.title || '');
+      setSubtitle(initialEvent.subtitle || '');
+      setCategory(initialEvent.category || 'milestone');
+      setIsMajor(Boolean(initialEvent.isMajor));
+      setVersionTag(initialEvent.versionTag || '');
+      setDay(initialEvent.day);
+      setDateIso(initialEvent.dateIso || serverDayToDateIso(initialEvent.day));
+      setImageUrl(initialEvent.imageUrl || '');
+    } else {
+      setTitle('');
+      setSubtitle('');
+      setCategory('milestone');
+      setIsMajor(false);
+      setVersionTag('');
+      setDay(nowServer.day);
+      setDateIso(nowServer.dateIso);
+      setImageUrl('');
+    }
+    setImageMeta('');
+    setError(null);
+  }, [isOpen, initialEvent]);
+
+  const handleImageFile = async (file: File | undefined) => {
+    if (!file) return;
+    setError(null);
+    setCompressing(true);
+    try {
+      const res = await compressImageToWebP(file, 1600, 320_000);
+      setImageUrl(res.dataUrl);
+      setImageMeta(`${res.width}×${res.height} · ${formatBytesCompact(res.byteSize)} WebP`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setCompressing(false);
+    }
+  };
+
+  const handleDateChange = (nextDate: string) => {
+    setDateIso(nextDate);
+    if (nextDate.trim()) {
+      setDay(dateIsoToServerDay(nextDate));
+    }
+  };
+
+  const handleDayChange = (rawDay: string) => {
+    const num = Math.max(0, Math.min(100000, Math.round(Number(rawDay) || 0)));
+    setDay(num);
+    setDateIso(serverDayToDateIso(num));
+  };
+
+  const handleSelectToday = () => {
+    const nowServer = getCurrentServerDayAndDate();
+    setDay(nowServer.day);
+    setDateIso(nowServer.dateIso);
+  };
+
+  const handleCategoryChange = (nextCat: TimelineCategory) => {
+    setCategory(nextCat);
+    if (nextCat === 'version' || nextCat === 'milestone' || nextCat === 'launch') {
+      setIsMajor(true);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (!title.trim()) {
+      setError(
+        isIt
+          ? 'Inserisci almeno il titolo della tappa.'
+          : 'Enter at least a title for this milestone.'
+      );
+      return;
+    }
+    setSaving(true);
+    try {
+      await onSave({
+        id: initialEvent?.id,
+        title: title.trim(),
+        titleEn: initialEvent?.titleEn || title.trim(),
+        subtitle: subtitle.trim(),
+        subtitleEn: initialEvent?.subtitleEn || subtitle.trim(),
+        category,
+        isMajor,
+        versionTag: versionTag.trim(),
+        day: Math.max(0, Math.round(day || 0)),
+        dateIso: dateIso || serverDayToDateIso(day),
+        imageUrl: imageUrl.trim(),
+      });
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const nowServer = getCurrentServerDayAndDate();
+
+  return (
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      maxWidthClass="max-w-2xl"
+      title={
+        initialEvent
+          ? isIt
+            ? `Modifica Tappa · Day ${initialEvent.day}`
+            : `Edit Event · Day ${initialEvent.day}`
+          : isIt
+            ? 'Nuova Tappa nella Timeline'
+            : 'Add Timeline Event'
+      }
+      subtitle={
+        isIt
+          ? `Data e giorno del server si impostano automaticamente su oggi (Day ${nowServer.day}), modificabili al volo se serve.`
+          : `Date and server age automatically default to today (Day ${nowServer.day}), and stay editable if needed.`
+      }
+    >
+      <ErrorBanner message={error} />
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {/* Title + Optional Version Tag */}
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div className="sm:col-span-9">
+            <label
+              htmlFor="cms-tl-title"
+              className="block text-xs font-mono uppercase tracking-wider text-text-secondary mb-1.5"
+            >
+              {isIt ? 'Titolo Tappa *' : 'Event Title *'}
+            </label>
+            <input
+              id="cms-tl-title"
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder={
+                isIt ? 'Es. Witch Hut Void o Update 26.3' : 'e.g. Witch Hut Void or 26.3 Update'
+              }
+              required
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm text-text-primary"
+            />
+          </div>
+
+          <div className="sm:col-span-3">
+            <label
+              htmlFor="cms-tl-version"
+              className="block text-xs font-mono uppercase tracking-wider text-text-secondary mb-1.5"
+            >
+              {isIt ? 'Versione (opz.)' : 'Version (opt.)'}
+            </label>
+            <input
+              id="cms-tl-version"
+              type="text"
+              value={versionTag}
+              onChange={(e) => setVersionTag(e.target.value)}
+              placeholder="26.3"
+              className="w-full px-3 py-2.5 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-amber-300/70 focus:outline-none text-base sm:text-sm font-mono text-amber-300"
+            />
+          </div>
+        </div>
+
+        {/* Auto-synced Date <-> Server Day */}
+        <div className="rounded-xl bg-white/[0.025] border border-white/10 p-3.5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-accent-cyan">
+              <Clock className="w-3.5 h-3.5" />
+              <span>
+                {isIt
+                  ? 'Data & Giorno Server (Sincronizzati)'
+                  : 'Date & Server Day (Auto-Synced)'}
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={handleSelectToday}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-accent-cyan/15 hover:bg-accent-cyan/25 border border-accent-cyan/35 text-[11px] font-mono text-accent-cyan cursor-pointer transition-colors"
+            >
+              <Calendar className="w-3 h-3" />
+              <span>
+                {isIt ? `Oggi (Day ${nowServer.day})` : `Today (Day ${nowServer.day})`}
+              </span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label
+                htmlFor="cms-tl-date"
+                className="block text-[11px] font-mono text-text-muted mb-1"
+              >
+                {isIt ? 'Data Calendario' : 'Calendar Date'}
+              </label>
+              <input
+                id="cms-tl-date"
+                type="date"
+                value={dateIso}
+                onChange={(e) => handleDateChange(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-sm font-mono text-text-primary"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="cms-tl-day"
+                className="block text-[11px] font-mono text-text-muted mb-1"
+              >
+                {isIt ? 'Giorno del Server (Day #)' : 'Server Age (Day #)'}
+              </label>
+              <input
+                id="cms-tl-day"
+                type="number"
+                min={0}
+                max={100000}
+                value={day}
+                onChange={(e) => handleDayChange(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-sm font-mono font-bold text-accent-cyan tabular-nums"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Category Pills + Permanent Visibility Toggle */}
+        <div className="space-y-3">
+          <span className="block text-xs font-mono uppercase tracking-wider text-text-secondary">
+            {isIt ? 'Tipo di Tappa' : 'Event Category'}
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {TIMELINE_CATEGORIES.map((cat) => {
+              const meta = TIMELINE_CATEGORY_META[cat];
+              const active = category === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => handleCategoryChange(cat)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-mono transition-colors cursor-pointer ${
+                    active
+                      ? `${meta.pillClass} font-semibold`
+                      : 'bg-white/[0.03] border-white/10 text-text-secondary hover:text-text-primary'
+                  }`}
+                >
+                  <span className={`w-1.5 h-1.5 rounded-full ${meta.dotBg}`} />
+                  <span>{isIt ? meta.labelIt : meta.labelEn}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            aria-pressed={isMajor}
+            onClick={() => setIsMajor((prev) => !prev)}
+            className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl border text-left transition-colors cursor-pointer ${
+              isMajor
+                ? 'bg-amber-400/12 border-amber-300/45 text-amber-200'
+                : 'bg-white/[0.025] border-white/10 text-text-secondary hover:text-text-primary'
+            }`}
+          >
+            <div className="flex items-start gap-2.5">
+              <Star
+                className={`w-4 h-4 shrink-0 mt-0.5 ${
+                  isMajor ? 'text-amber-300 fill-amber-300' : 'text-text-muted'
+                }`}
+              />
+              <div>
+                <div className="text-xs font-heading font-semibold">
+                  {isIt
+                    ? 'Milestone Importante (Sempre visibile anche con timeline dezoomata al massimo)'
+                    : 'Major Milestone (Always pinned even at maximum zoom-out)'}
+                </div>
+                <div className="text-[11px] font-mono text-text-muted mt-0.5">
+                  {isIt
+                    ? 'Ideale per Aperture, Cambi Versione (es. 26.3) o traguardi storici anche dopo anni.'
+                    : 'Recommended for Server Launches, Version Upgrades (e.g. 26.3), and historic milestones.'}
+                </div>
+              </div>
+            </div>
+            <span
+              className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase shrink-0 border ${
+                isMajor
+                  ? 'bg-amber-400/20 border-amber-300/50 text-amber-200'
+                  : 'bg-white/[0.05] border-white/10 text-text-muted'
+              }`}
+            >
+              {isMajor ? 'ON' : 'OFF'}
+            </span>
+          </button>
+        </div>
+
+        {/* Photo Upload / URL */}
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-mono uppercase tracking-wider text-text-secondary">
+              {isIt ? 'Immagine / Screenshot' : 'Image / Screenshot'}
+            </span>
+            {imageMeta && (
+              <span className="text-[11px] font-mono text-emerald-400">{imageMeta}</span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+            <label className="sm:col-span-5 flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-accent-cyan/15 hover:bg-accent-cyan/25 border border-accent-cyan/35 text-xs font-mono font-semibold text-accent-cyan cursor-pointer transition-colors">
+              {compressing ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Upload className="w-4 h-4" />
+              )}
+              <span>{isIt ? 'Carica Foto dal PC' : 'Upload Photo'}</span>
+              <input
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={(e) => handleImageFile(e.target.files?.[0])}
+              />
+            </label>
+
+            <input
+              type="text"
+              value={imageUrl.startsWith('data:') ? '' : imageUrl}
+              onChange={(e) => setImageUrl(e.target.value)}
+              placeholder={
+                imageUrl.startsWith('data:')
+                  ? isIt
+                    ? 'Immagine WebP caricata dal PC'
+                    : 'WebP image loaded'
+                  : isIt
+                    ? 'Oppure incolla URL immagine...'
+                    : 'Or paste image URL...'
+              }
+              className="sm:col-span-7 px-3.5 py-2.5 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-xs font-mono text-text-primary"
+            />
+          </div>
+
+          {imageUrl && (
+            <div className="relative aspect-[16/9] max-h-40 w-full rounded-xl overflow-hidden border border-white/10 bg-[#0B0F14]">
+              <img src={imageUrl} alt="Preview" className="w-full h-full object-cover" />
+              <button
+                type="button"
+                onClick={() => {
+                  setImageUrl('');
+                  setImageMeta('');
+                }}
+                aria-label={isIt ? 'Rimuovi immagine' : 'Remove image'}
+                className="absolute top-2 right-2 p-1.5 rounded-lg bg-[#0B0F14]/85 border border-white/15 text-text-secondary hover:text-white cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Optional Note */}
+        <div>
+          <label
+            htmlFor="cms-tl-sub"
+            className="block text-xs font-mono uppercase tracking-wider text-text-secondary mb-1.5"
+          >
+            {isIt ? 'Nota breve (opzionale)' : 'Short Note (optional)'}
+          </label>
+          <input
+            id="cms-tl-sub"
+            type="text"
+            value={subtitle}
+            onChange={(e) => setSubtitle(e.target.value)}
+            placeholder={
+              isIt
+                ? 'Dettaglio tecnico, coordinate o autori...'
+                : 'Technical details, coords, or builders...'
+            }
+            className="w-full px-3.5 py-2 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-sm text-text-primary"
+          />
+        </div>
+
+        <div className="pt-3 border-t border-white/10 flex justify-end gap-2.5">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-heading font-medium text-text-secondary cursor-pointer"
+          >
+            {isIt ? 'Annulla' : 'Cancel'}
+          </button>
+          <button
+            type="submit"
+            disabled={saving || compressing || !title.trim()}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-accent-cyan hover:bg-accent-cyan-hover text-[#061018] text-xs font-heading font-semibold cursor-pointer disabled:opacity-45 shadow-glow-cyan"
+          >
+            {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            <span>{isIt ? 'Salva sulla Timeline' : 'Save to Timeline'}</span>
           </button>
         </div>
       </form>
