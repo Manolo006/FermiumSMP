@@ -8,7 +8,6 @@ import {
   ImagePlus,
   Loader2,
   RefreshCw,
-  Star,
   Upload,
   UserPlus,
   Video as VideoIcon,
@@ -19,7 +18,6 @@ import type {
   MemberRoleGroup,
   ProjectCategoryKey,
   ProjectSlot,
-  TimelineCategory,
   TimelineEventItem,
 } from '../../types';
 import { getMemberSkinUrls } from '../../data/members';
@@ -27,7 +25,6 @@ import {
   dateIsoToServerDay,
   getCurrentServerDayAndDate,
   serverDayToDateIso,
-  TIMELINE_CATEGORY_META,
 } from '../../data/timeline';
 import type { ManagedSchematicItem } from '../../context/SiteContentContext';
 import { useLanguage } from '../../i18n/LanguageContext';
@@ -1285,15 +1282,6 @@ interface TimelineEventFormModalProps {
   onSave: (input: Omit<TimelineEventItem, 'id'> & { id?: string }) => Promise<void>;
 }
 
-const TIMELINE_CATEGORIES: TimelineCategory[] = [
-  'milestone',
-  'version',
-  'perimeter',
-  'farm',
-  'build',
-  'launch',
-];
-
 export const TimelineEventFormModal: React.FC<TimelineEventFormModalProps> = ({
   isOpen,
   initialEvent,
@@ -1305,8 +1293,7 @@ export const TimelineEventFormModal: React.FC<TimelineEventFormModalProps> = ({
 
   const [title, setTitle] = useState('');
   const [subtitle, setSubtitle] = useState('');
-  const [category, setCategory] = useState<TimelineCategory>('milestone');
-  const [isMajor, setIsMajor] = useState<boolean>(true);
+  const [isMajor, setIsMajor] = useState<boolean>(false);
   const [versionTag, setVersionTag] = useState('');
   const [day, setDay] = useState<number>(0);
   const [dateIso, setDateIso] = useState<string>('');
@@ -1323,7 +1310,6 @@ export const TimelineEventFormModal: React.FC<TimelineEventFormModalProps> = ({
     if (initialEvent) {
       setTitle(initialEvent.title || '');
       setSubtitle(initialEvent.subtitle || '');
-      setCategory(initialEvent.category || 'milestone');
       setIsMajor(Boolean(initialEvent.isMajor));
       setVersionTag(initialEvent.versionTag || '');
       setDay(initialEvent.day);
@@ -1332,7 +1318,6 @@ export const TimelineEventFormModal: React.FC<TimelineEventFormModalProps> = ({
     } else {
       setTitle('');
       setSubtitle('');
-      setCategory('milestone');
       setIsMajor(false);
       setVersionTag('');
       setDay(nowServer.day);
@@ -1377,35 +1362,34 @@ export const TimelineEventFormModal: React.FC<TimelineEventFormModalProps> = ({
     setDateIso(nowServer.dateIso);
   };
 
-  const handleCategoryChange = (nextCat: TimelineCategory) => {
-    setCategory(nextCat);
-    if (nextCat === 'version' || nextCat === 'milestone' || nextCat === 'launch') {
-      setIsMajor(true);
-    }
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     if (!title.trim()) {
       setError(
         isIt
-          ? 'Inserisci almeno il titolo della tappa.'
-          : 'Enter at least a title for this milestone.'
+          ? 'Inserisci il titolo dell’evento.'
+          : 'Enter a title for this event.'
       );
       return;
     }
     setSaving(true);
     try {
+      const cleanVersion = versionTag.trim();
+      const derivedCategory = cleanVersion
+        ? 'version'
+        : isMajor
+          ? 'milestone'
+          : 'build';
       await onSave({
         id: initialEvent?.id,
         title: title.trim(),
         titleEn: initialEvent?.titleEn || title.trim(),
         subtitle: subtitle.trim(),
         subtitleEn: initialEvent?.subtitleEn || subtitle.trim(),
-        category,
+        category: derivedCategory,
         isMajor,
-        versionTag: versionTag.trim(),
+        versionTag: cleanVersion,
         day: Math.max(0, Math.round(day || 0)),
         dateIso: dateIso || serverDayToDateIso(day),
         imageUrl: imageUrl.trim(),
@@ -1424,47 +1408,45 @@ export const TimelineEventFormModal: React.FC<TimelineEventFormModalProps> = ({
     <ModalShell
       isOpen={isOpen}
       onClose={onClose}
-      maxWidthClass="max-w-2xl"
+      maxWidthClass="max-w-xl"
       title={
         initialEvent
           ? isIt
-            ? `Modifica Tappa · Day ${initialEvent.day}`
-            : `Edit Event · Day ${initialEvent.day}`
+            ? `Modifica · Day ${initialEvent.day}`
+            : `Edit · Day ${initialEvent.day}`
           : isIt
-            ? 'Nuova Tappa nella Timeline'
+            ? 'Nuovo Evento Timeline'
             : 'Add Timeline Event'
       }
       subtitle={
         isIt
-          ? `Data e giorno del server si impostano automaticamente su oggi (Day ${nowServer.day}), modificabili al volo se serve.`
-          : `Date and server age automatically default to today (Day ${nowServer.day}), and stay editable if needed.`
+          ? `Impostato automaticamente su oggi (Day ${nowServer.day}). Puoi correggere giorno o data se si tratta di un evento passato.`
+          : `Automatically set to today (Day ${nowServer.day}). Adjust date or server day if backfilling.`
       }
     >
       <ErrorBanner message={error} />
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Title + Optional Version Tag */}
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-          <div className="sm:col-span-9">
+          <div className="sm:col-span-8">
             <label
               htmlFor="cms-tl-title"
               className="block text-xs font-mono uppercase tracking-wider text-text-secondary mb-1.5"
             >
-              {isIt ? 'Titolo Tappa *' : 'Event Title *'}
+              {isIt ? 'Titolo *' : 'Title *'}
             </label>
             <input
               id="cms-tl-title"
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder={
-                isIt ? 'Es. Witch Hut Void o Update 26.3' : 'e.g. Witch Hut Void or 26.3 Update'
-              }
+              placeholder={isIt ? 'Es. Perimetro Overworld o 26.3' : 'e.g. Overworld Perimeter'}
               required
               className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm text-text-primary"
             />
           </div>
 
-          <div className="sm:col-span-3">
+          <div className="sm:col-span-4">
             <label
               htmlFor="cms-tl-version"
               className="block text-xs font-mono uppercase tracking-wider text-text-secondary mb-1.5"
@@ -1475,150 +1457,25 @@ export const TimelineEventFormModal: React.FC<TimelineEventFormModalProps> = ({
               id="cms-tl-version"
               type="text"
               value={versionTag}
-              onChange={(e) => setVersionTag(e.target.value)}
+              onChange={(e) => {
+                const v = e.target.value;
+                setVersionTag(v);
+                if (v.trim() && !isMajor) setIsMajor(true);
+              }}
               placeholder="26.3"
-              className="w-full px-3 py-2.5 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-amber-300/70 focus:outline-none text-base sm:text-sm font-mono text-amber-300"
+              className="w-full px-3 py-2.5 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-yellow-400/70 focus:outline-none text-base sm:text-sm font-mono text-yellow-300"
             />
           </div>
         </div>
 
-        {/* Auto-synced Date <-> Server Day */}
-        <div className="rounded-xl bg-white/[0.025] border border-white/10 p-3.5 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-accent-cyan">
-              <Clock className="w-3.5 h-3.5" />
-              <span>
-                {isIt
-                  ? 'Data & Giorno Server (Sincronizzati)'
-                  : 'Date & Server Day (Auto-Synced)'}
-              </span>
-            </span>
-            <button
-              type="button"
-              onClick={handleSelectToday}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-accent-cyan/15 hover:bg-accent-cyan/25 border border-accent-cyan/35 text-[11px] font-mono text-accent-cyan cursor-pointer transition-colors"
-            >
-              <Calendar className="w-3 h-3" />
-              <span>
-                {isIt ? `Oggi (Day ${nowServer.day})` : `Today (Day ${nowServer.day})`}
-              </span>
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label
-                htmlFor="cms-tl-date"
-                className="block text-[11px] font-mono text-text-muted mb-1"
-              >
-                {isIt ? 'Data Calendario' : 'Calendar Date'}
-              </label>
-              <input
-                id="cms-tl-date"
-                type="date"
-                value={dateIso}
-                onChange={(e) => handleDateChange(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-sm font-mono text-text-primary"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="cms-tl-day"
-                className="block text-[11px] font-mono text-text-muted mb-1"
-              >
-                {isIt ? 'Giorno del Server (Day #)' : 'Server Age (Day #)'}
-              </label>
-              <input
-                id="cms-tl-day"
-                type="number"
-                min={0}
-                max={100000}
-                value={day}
-                onChange={(e) => handleDayChange(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-sm font-mono font-bold text-accent-cyan tabular-nums"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Category Pills + Permanent Visibility Toggle */}
-        <div className="space-y-3">
-          <span className="block text-xs font-mono uppercase tracking-wider text-text-secondary">
-            {isIt ? 'Tipo di Tappa' : 'Event Category'}
-          </span>
-          <div className="flex flex-wrap gap-2">
-            {TIMELINE_CATEGORIES.map((cat) => {
-              const meta = TIMELINE_CATEGORY_META[cat];
-              const active = category === cat;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => handleCategoryChange(cat)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-mono transition-colors cursor-pointer ${
-                    active
-                      ? `${meta.pillClass} font-semibold`
-                      : 'bg-white/[0.03] border-white/10 text-text-secondary hover:text-text-primary'
-                  }`}
-                >
-                  <span className={`w-1.5 h-1.5 rounded-full ${meta.dotBg}`} />
-                  <span>{isIt ? meta.labelIt : meta.labelEn}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <button
-            type="button"
-            aria-pressed={isMajor}
-            onClick={() => setIsMajor((prev) => !prev)}
-            className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl border text-left transition-colors cursor-pointer ${
-              isMajor
-                ? 'bg-amber-400/12 border-amber-300/45 text-amber-200'
-                : 'bg-white/[0.025] border-white/10 text-text-secondary hover:text-text-primary'
-            }`}
-          >
-            <div className="flex items-start gap-2.5">
-              <Star
-                className={`w-4 h-4 shrink-0 mt-0.5 ${
-                  isMajor ? 'text-amber-300 fill-amber-300' : 'text-text-muted'
-                }`}
-              />
-              <div>
-                <div className="text-xs font-heading font-semibold">
-                  {isIt
-                    ? 'Milestone Importante (Sempre visibile anche con timeline dezoomata al massimo)'
-                    : 'Major Milestone (Always pinned even at maximum zoom-out)'}
-                </div>
-                <div className="text-[11px] font-mono text-text-muted mt-0.5">
-                  {isIt
-                    ? 'Ideale per Aperture, Cambi Versione (es. 26.3) o traguardi storici anche dopo anni.'
-                    : 'Recommended for Server Launches, Version Upgrades (e.g. 26.3), and historic milestones.'}
-                </div>
-              </div>
-            </div>
-            <span
-              className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase shrink-0 border ${
-                isMajor
-                  ? 'bg-amber-400/20 border-amber-300/50 text-amber-200'
-                  : 'bg-white/[0.05] border-white/10 text-text-muted'
-              }`}
-            >
-              {isMajor ? 'ON' : 'OFF'}
-            </span>
-          </button>
-        </div>
-
-        {/* Photo Upload / URL */}
+        {/* Image Upload / URL */}
         <div className="space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-mono uppercase tracking-wider text-text-secondary">
-              {isIt ? 'Immagine / Screenshot' : 'Image / Screenshot'}
+              {isIt ? 'Immagine' : 'Image'}
             </span>
             {imageMeta && (
-              <span className="text-[11px] font-mono text-emerald-400">{imageMeta}</span>
+              <span className="text-[11px] font-mono text-accent-cyan">{imageMeta}</span>
             )}
           </div>
 
@@ -1629,7 +1486,7 @@ export const TimelineEventFormModal: React.FC<TimelineEventFormModalProps> = ({
               ) : (
                 <Upload className="w-4 h-4" />
               )}
-              <span>{isIt ? 'Carica Foto dal PC' : 'Upload Photo'}</span>
+              <span>{isIt ? 'Carica Foto dal PC' : 'Upload Image'}</span>
               <input
                 type="file"
                 accept="image/*"
@@ -1645,19 +1502,23 @@ export const TimelineEventFormModal: React.FC<TimelineEventFormModalProps> = ({
               placeholder={
                 imageUrl.startsWith('data:')
                   ? isIt
-                    ? 'Immagine WebP caricata dal PC'
-                    : 'WebP image loaded'
+                    ? 'Immagine WebP pronta'
+                    : 'WebP image ready'
                   : isIt
-                    ? 'Oppure incolla URL immagine...'
-                    : 'Or paste image URL...'
+                    ? 'Oppure URL immagine...'
+                    : 'Or image URL...'
               }
               className="sm:col-span-7 px-3.5 py-2.5 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-xs font-mono text-text-primary"
             />
           </div>
 
           {imageUrl && (
-            <div className="relative aspect-[16/9] max-h-40 w-full rounded-xl overflow-hidden border border-white/10 bg-[#0B0F14]">
-              <img src={imageUrl} alt="Preview" className="w-full h-full object-cover" />
+            <div className="relative aspect-[16/9] w-full rounded-xl overflow-hidden isolate ring-1 ring-inset ring-white/10 bg-[#0B0F14]">
+              <img
+                src={imageUrl}
+                alt="Preview"
+                className="absolute inset-0 w-full h-full object-cover"
+              />
               <button
                 type="button"
                 onClick={() => {
@@ -1665,7 +1526,7 @@ export const TimelineEventFormModal: React.FC<TimelineEventFormModalProps> = ({
                   setImageMeta('');
                 }}
                 aria-label={isIt ? 'Rimuovi immagine' : 'Remove image'}
-                className="absolute top-2 right-2 p-1.5 rounded-lg bg-[#0B0F14]/85 border border-white/15 text-text-secondary hover:text-white cursor-pointer"
+                className="absolute top-2.5 right-2.5 p-1.5 rounded-lg bg-[#0B0F14]/85 border border-white/15 text-text-secondary hover:text-white cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -1673,13 +1534,108 @@ export const TimelineEventFormModal: React.FC<TimelineEventFormModalProps> = ({
           )}
         </div>
 
+        {/* Auto-synced Date <-> Server Day */}
+        <div className="rounded-xl bg-white/[0.025] border border-white/10 p-3.5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-text-secondary">
+              <Clock className="w-3.5 h-3.5 text-accent-cyan" />
+              <span>{isIt ? 'Giorno & Data Server' : 'Server Day & Date'}</span>
+            </span>
+            <button
+              type="button"
+              onClick={handleSelectToday}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-accent-cyan/10 hover:bg-accent-cyan/20 border border-accent-cyan/30 text-[11px] font-mono text-accent-cyan cursor-pointer transition-colors"
+            >
+              <Calendar className="w-3 h-3" />
+              <span>
+                {isIt ? `Oggi (Day ${nowServer.day})` : `Today (Day ${nowServer.day})`}
+              </span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label
+                htmlFor="cms-tl-date"
+                className="block text-[11px] font-mono text-text-muted mb-1"
+              >
+                {isIt ? 'Data' : 'Date'}
+              </label>
+              <input
+                id="cms-tl-date"
+                type="date"
+                value={dateIso}
+                onChange={(e) => handleDateChange(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-sm font-mono text-text-primary"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="cms-tl-day"
+                className="block text-[11px] font-mono text-text-muted mb-1"
+              >
+                {isIt ? 'Giorno Server' : 'Server Day'}
+              </label>
+              <input
+                id="cms-tl-day"
+                type="number"
+                min={0}
+                max={100000}
+                value={day}
+                onChange={(e) => handleDayChange(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-sm font-mono font-bold text-accent-cyan tabular-nums"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Strict Yellow toggle for Evergreen Major Milestones */}
+        <button
+          type="button"
+          aria-pressed={isMajor}
+          onClick={() => setIsMajor((prev) => !prev)}
+          className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl border text-left transition-colors cursor-pointer ${
+            isMajor
+              ? 'bg-yellow-400/10 border-yellow-400/50 text-yellow-200'
+              : 'bg-white/[0.025] border-white/10 text-text-secondary hover:text-text-primary'
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <span
+              className={`w-3 h-3 rotate-45 rounded-[2px] shrink-0 transition-colors ${
+                isMajor ? 'bg-yellow-400' : 'bg-white/25'
+              }`}
+            />
+            <div>
+              <div className="text-xs font-heading font-semibold">
+                {isIt ? 'Evento importante' : 'Major milestone'}
+              </div>
+              <div className="text-[11px] font-mono text-text-muted mt-0.5">
+                {isIt
+                  ? 'Resta visibile sulla linea anche allo zoom minimo.'
+                  : 'Stays pinned on the axis even at minimum zoom.'}
+              </div>
+            </div>
+          </div>
+          <span
+            className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase shrink-0 border ${
+              isMajor
+                ? 'bg-yellow-400/15 border-yellow-400/50 text-yellow-300'
+                : 'bg-white/[0.05] border-white/10 text-text-muted'
+            }`}
+          >
+            {isMajor ? 'ON' : 'OFF'}
+          </span>
+        </button>
+
         {/* Optional Note */}
         <div>
           <label
             htmlFor="cms-tl-sub"
             className="block text-xs font-mono uppercase tracking-wider text-text-secondary mb-1.5"
           >
-            {isIt ? 'Nota breve (opzionale)' : 'Short Note (optional)'}
+            {isIt ? 'Nota (opzionale)' : 'Note (optional)'}
           </label>
           <input
             id="cms-tl-sub"
@@ -1688,8 +1644,8 @@ export const TimelineEventFormModal: React.FC<TimelineEventFormModalProps> = ({
             onChange={(e) => setSubtitle(e.target.value)}
             placeholder={
               isIt
-                ? 'Dettaglio tecnico, coordinate o autori...'
-                : 'Technical details, coords, or builders...'
+                ? 'Dettaglio tecnico, dimensione o autori...'
+                : 'Technical note, dimensions, or builders...'
             }
             className="w-full px-3.5 py-2 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-sm text-text-primary"
           />
@@ -1709,7 +1665,7 @@ export const TimelineEventFormModal: React.FC<TimelineEventFormModalProps> = ({
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-accent-cyan hover:bg-accent-cyan-hover text-[#061018] text-xs font-heading font-semibold cursor-pointer disabled:opacity-45 shadow-glow-cyan"
           >
             {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-            <span>{isIt ? 'Salva sulla Timeline' : 'Save to Timeline'}</span>
+            <span>{isIt ? 'Pubblica' : 'Publish'}</span>
           </button>
         </div>
       </form>

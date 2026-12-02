@@ -1,67 +1,80 @@
 import React, {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
-import { Link } from 'react-router-dom';
 import {
-  ArrowLeft,
-  Calendar,
   ChevronLeft,
   ChevronRight,
-  Clock,
   Crosshair,
-  History,
-  Maximize2,
   Pencil,
   Plus,
   RotateCcw,
-  Star,
-  Tag,
   Trash2,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { Badge } from '../components/ui/Badge';
 import { TimelineEventFormModal } from '../components/admin/AdminModals';
 import { useAdminAuth } from '../context/AdminAuthContext';
 import { useSiteContent } from '../context/SiteContentContext';
-import {
-  formatTimelineDate,
-  sortTimelineEvents,
-  TIMELINE_CATEGORY_META,
-} from '../data/timeline';
+import { formatTimelineDate } from '../data/timeline';
 import { getWorldAgeDays } from '../data/statistics';
 import { useLanguage } from '../i18n/LanguageContext';
-import type { TimelineCategory, TimelineEventItem } from '../types';
+import type { TimelineEventItem } from '../types';
 
-type TimelineFilterMode = 'all' | 'major' | TimelineCategory;
+interface CameraWindow {
+  start: number;
+  end: number;
+}
 
-interface PlacedTimelineCard {
+interface PlacedNode {
   event: TimelineEventItem;
   xPx: number;
+  cardCenterPx: number;
   side: 'top' | 'bottom';
-  tier: 0 | 1; // 0 = near axis, 1 = outer row when staggered
+  tier: 0 | 1;
   isExpandedCard: boolean;
 }
 
-const TRACK_PAD_X = 82;
-const CARD_WIDTH_PX = 164;
-const CARD_MIN_SEPARATION_PX = 176;
+const CARD_WIDTH_PX = 172;
+const CARD_MIN_SEPARATION_PX = 184;
+
+function clamp(val: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, val));
+}
 
 function chooseTickStep(pxPerDay: number): number {
   const candidates = [1, 2, 5, 10, 15, 30, 50, 100, 180, 365];
   for (const step of candidates) {
-    if (step * pxPerDay >= 64) return step;
+    if (step * pxPerDay >= 72) return step;
   }
   return 365;
 }
 
-function clamp(val: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, val));
+/**
+ * Pure cursor-anchored zoom transform in world-day coordinates `[start, end]`.
+ * Keeps `anchorDay = cam.start + u * (cam.end - cam.start)` locked at normalized
+ * screen position `u` (except when hitting [0, maxSpan] world bounds).
+ */
+export function computeZoomedCamera(
+  cam: CameraWindow,
+  ratioU: number,
+  nextSpanRaw: number,
+  minSpan: number,
+  maxSpan: number
+): CameraWindow {
+  const u = clamp(ratioU, 0, 1);
+  const curSpan = Math.max(0.0001, cam.end - cam.start);
+  const anchorDay = cam.start + u * curSpan;
+  const nextSpan = clamp(nextSpanRaw, minSpan, maxSpan);
+  const maxStart = Math.max(0, maxSpan - nextSpan);
+  const nextStart = clamp(anchorDay - u * nextSpan, 0, maxStart);
+  return {
+    start: nextStart,
+    end: Math.min(maxSpan, nextStart + nextSpan),
+  };
 }
 
 export const TimelinePage: React.FC = () => {
@@ -70,257 +83,298 @@ export const TimelinePage: React.FC = () => {
   const { isAdmin } = useAdminAuth();
   const { timeline, saveTimelineEvent, deleteTimelineEvent } = useSiteContent();
 
-  // Optional local sandbox overrides so anyone can preview the staff upload flow even when logged out
-  const [sandboxEvents, setSandboxEvents] = useState<TimelineEventItem[]>([]);
-
-  const allEvents = useMemo(() => {
-    if (sandboxEvents.length === 0) return timeline;
-    const map = new Map<string, TimelineEventItem>();
-    for (const ev of timeline) map.set(ev.id, ev);
-    for (const ev of sandboxEvents) map.set(ev.id, ev);
-    return sortTimelineEvents(Array.from(map.values()));
-  }, [timeline, sandboxEvents]);
-
   const currentWorldDay = useMemo(() => getWorldAgeDays(), []);
   const maxEventDay = useMemo(
-    () => allEvents.reduce((acc, ev) => Math.max(acc, ev.day), 0),
-    [allEvents]
+    () => timeline.reduce((acc, ev) => Math.max(acc, ev.day), 0),
+    [timeline]
   );
   const spanDays = Math.max(currentWorldDay, maxEventDay, 1);
-  const maxZoom = useMemo(
-    () => Math.max(10, Math.min(80, Math.ceil(spanDays / 4.5))),
-    [spanDays]
-  );
+  const minSpan = Math.min(spanDays, 3.5);
 
-  const [zoom, setZoom] = useState<number>(1);
-  const [viewportWidth, setViewportWidth] = useState<number>(1024);
+  const [camera, setCamera] = useState<CameraWindow>(() => ({
+    start: 0,
+    end: spanDays,
+  }));
+  const cameraRef = useRef<CameraWindow>({ start: 0, end: spanDays });
+
+  const [viewportWidth, setViewportWidth] = useState<number>(1040);
+  const [hoverInfo, setHoverInfo] = useState<{
+    xPx: number;
+    day: number;
+  } | null>(null);
+  const lastAnchorRatioRef = useRef<number | null>(null);
+
   const [selectedId, setSelectedId] = useState<string>(
-    () => allEvents[allEvents.length - 1]?.id ?? ''
+    () => timeline[timeline.length - 1]?.id ?? ''
   );
-  const [filterMode, setFilterMode] = useState<TimelineFilterMode>('all');
+  const [filterMode, setFilterMode] = useState<'all' | 'major'>('all');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<TimelineEventItem | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const viewportRef = useRef<HTMLDivElement | null>(null);
-  const pendingScrollLeftRef = useRef<number | null>(null);
-  const dragStateRef = useRef<{
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const dragRef = useRef<{
     active: boolean;
     startX: number;
-    startScrollLeft: number;
+    startCam: CameraWindow;
     moved: boolean;
-  }>({ active: false, startX: 0, startScrollLeft: 0, moved: false });
+  }>({
+    active: false,
+    startX: 0,
+    startCam: { start: 0, end: spanDays },
+    moved: false,
+  });
 
-  // Measure horizontal track container smoothly
+  // Sync camera bounds if spanDays grows (e.g., new day threshold crossed)
+  const prevSpanDaysRef = useRef<number>(spanDays);
   useEffect(() => {
-    const el = viewportRef.current;
+    const prevSpan = prevSpanDaysRef.current;
+    prevSpanDaysRef.current = spanDays;
+    setCamera((prev) => {
+      const wasFullView =
+        Math.abs(prev.start) < 0.01 && Math.abs(prev.end - prevSpan) < 0.05;
+      const next = wasFullView
+        ? { start: 0, end: spanDays }
+        : {
+            start: clamp(prev.start, 0, Math.max(0, spanDays - minSpan)),
+            end: clamp(prev.end, minSpan, spanDays),
+          };
+      cameraRef.current = next;
+      return next;
+    });
+  }, [spanDays, minSpan]);
+
+  // Keep selectedId synced when timeline loads or mutates
+  useEffect(() => {
+    if (timeline.length === 0) {
+      setSelectedId('');
+      return;
+    }
+    if (!timeline.some((ev) => ev.id === selectedId)) {
+      setSelectedId(timeline[timeline.length - 1].id);
+    }
+  }, [timeline, selectedId]);
+
+  // Measure interactive timeline width
+  useEffect(() => {
+    const el = stageRef.current;
     if (!el) return;
-    const updateWidth = () => {
+    const syncWidth = () => {
       if (el.clientWidth > 0) setViewportWidth(el.clientWidth);
     };
-    updateWidth();
-    const ro = new ResizeObserver(updateWidth);
+    syncWidth();
+    const ro = new ResizeObserver(syncWidth);
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
 
-  // Keep selectedId valid if events list changes
-  useEffect(() => {
-    if (allEvents.length === 0) return;
-    if (!allEvents.some((ev) => ev.id === selectedId)) {
-      setSelectedId(allEvents[allEvents.length - 1].id);
-    }
-  }, [allEvents, selectedId]);
-
-  // Apply scrollLeft atomically right after React renders new zoomed width
-  useLayoutEffect(() => {
-    if (pendingScrollLeftRef.current !== null && viewportRef.current) {
-      viewportRef.current.scrollLeft = pendingScrollLeftRef.current;
-      pendingScrollLeftRef.current = null;
-    }
-  }, [zoom, viewportWidth]);
-
-  const trackWidth = Math.max(viewportWidth, Math.round(viewportWidth * zoom));
-  const usableWidth = Math.max(120, trackWidth - TRACK_PAD_X * 2);
-  const pxPerDay = usableWidth / spanDays;
+  const trackPadX = viewportWidth >= 640 ? 104 : 44;
+  const innerWidth = Math.max(160, viewportWidth - trackPadX * 2);
+  const visibleSpan = Math.max(0.0001, camera.end - camera.start);
+  const zoomFactor = spanDays / visibleSpan;
+  const pxPerDay = innerWidth / visibleSpan;
 
   const dayToPx = useCallback(
-    (day: number) => TRACK_PAD_X + (clamp(day, 0, spanDays) / spanDays) * usableWidth,
-    [spanDays, usableWidth]
+    (day: number) =>
+      trackPadX + ((day - camera.start) / visibleSpan) * innerWidth,
+    [camera.start, innerWidth, trackPadX, visibleSpan]
   );
 
-  // Zoom around a specific clientX cursor position or viewport center
-  const applyZoomAnchored = useCallback(
-    (rawTargetZoom: number, clientXInViewport?: number) => {
-      const container = viewportRef.current;
-      const nextZoom = Math.round(clamp(rawTargetZoom, 1, maxZoom) * 100) / 100;
-      if (!container) {
-        setZoom(nextZoom);
-        return;
-      }
+  const commitCamera = useCallback((next: CameraWindow) => {
+    cameraRef.current = next;
+    setCamera(next);
+  }, []);
 
-      const currentTrackWidth = Math.max(viewportWidth, Math.round(viewportWidth * zoom));
-      const currentUsable = Math.max(120, currentTrackWidth - TRACK_PAD_X * 2);
-      const anchorOffsetX =
-        typeof clientXInViewport === 'number'
-          ? clientXInViewport
-          : viewportWidth / 2;
+  // Anchor resolution for toolbar slider / buttons:
+  // 1) Last hovered cursor ratio inside the canvas if present
+  // 2) Active event's visible screen ratio if inside window
+  // 3) Viewport center (0.5)
+  const resolveAnchorRatio = useCallback((): number => {
+    if (lastAnchorRatioRef.current !== null) {
+      return lastAnchorRatioRef.current;
+    }
+    const cam = cameraRef.current;
+    const active = timeline.find((ev) => ev.id === selectedId);
+    if (active && active.day >= cam.start && active.day <= cam.end) {
+      return clamp((active.day - cam.start) / Math.max(0.0001, cam.end - cam.start), 0, 1);
+    }
+    return 0.5;
+  }, [selectedId, timeline]);
 
-      const worldX = container.scrollLeft + anchorOffsetX;
-      const anchorDay = clamp(
-        ((worldX - TRACK_PAD_X) / currentUsable) * spanDays,
-        0,
+  const zoomAt = useCallback(
+    (targetSpan: number, ratioU: number) => {
+      const next = computeZoomedCamera(
+        cameraRef.current,
+        ratioU,
+        targetSpan,
+        minSpan,
         spanDays
       );
-
-      const nextTrackWidth = Math.max(viewportWidth, Math.round(viewportWidth * nextZoom));
-      const nextUsable = Math.max(120, nextTrackWidth - TRACK_PAD_X * 2);
-      const nextWorldX = TRACK_PAD_X + (anchorDay / spanDays) * nextUsable;
-
-      pendingScrollLeftRef.current = clamp(
-        nextWorldX - anchorOffsetX,
-        0,
-        Math.max(0, nextTrackWidth - viewportWidth)
-      );
-      setZoom(nextZoom);
+      commitCamera(next);
     },
-    [maxZoom, spanDays, viewportWidth, zoom]
+    [commitCamera, minSpan, spanDays]
   );
 
-  // Focus & zoom cleanly onto a given day range
-  const focusDayRange = useCallback(
-    (startDay: number, endDay: number) => {
-      const safeSpan = Math.max(3, endDay - startDay);
-      const desiredZoom = clamp(spanDays / safeSpan, 1, maxZoom);
-      const centerDay = (startDay + endDay) / 2;
-      const nextTrackWidth = Math.max(viewportWidth, Math.round(viewportWidth * desiredZoom));
-      const nextUsable = Math.max(120, nextTrackWidth - TRACK_PAD_X * 2);
-      const centerX = TRACK_PAD_X + (clamp(centerDay, 0, spanDays) / spanDays) * nextUsable;
-
-      pendingScrollLeftRef.current = clamp(
-        centerX - viewportWidth / 2,
-        0,
-        Math.max(0, nextTrackWidth - viewportWidth)
-      );
-      setZoom(Math.round(desiredZoom * 100) / 100);
+  const focusDay = useCallback(
+    (day: number, targetSpanDays = Math.min(spanDays, Math.max(minSpan, 12))) => {
+      const safeSpan = clamp(targetSpanDays, minSpan, spanDays);
+      const maxStart = Math.max(0, spanDays - safeSpan);
+      const start = clamp(day - safeSpan / 2, 0, maxStart);
+      commitCamera({ start, end: Math.min(spanDays, start + safeSpan) });
     },
-    [maxZoom, spanDays, viewportWidth]
+    [commitCamera, minSpan, spanDays]
   );
 
-  // Non-passive wheel zoom right on the timeline canvas
+  // Non-passive mouse wheel zoom strictly locked to cursor position
   useEffect(() => {
-    const el = viewportRef.current;
+    const el = stageRef.current;
     if (!el) return;
 
     const onWheel = (e: WheelEvent) => {
-      // Allow horizontal touchpad swipes to pan naturally when zoomed
+      const cam = cameraRef.current;
+      const curSpan = cam.end - cam.start;
+
+      // Trackpad horizontal swipe pans along the axis
       if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey) {
+        if (curSpan >= spanDays - 0.05) return;
+        e.preventDefault();
+        const deltaPx = e.shiftKey ? e.deltaY : e.deltaX;
+        const dxDays = (deltaPx / innerWidth) * curSpan;
+        const nextStart = clamp(cam.start + dxDays, 0, Math.max(0, spanDays - curSpan));
+        commitCamera({ start: nextStart, end: nextStart + curSpan });
         return;
       }
+
       e.preventDefault();
       const rect = el.getBoundingClientRect();
-      const cursorX = e.clientX - rect.left;
-      const factor = e.deltaY < 0 ? 1.24 : 1 / 1.24;
-      applyZoomAnchored(zoom * factor, cursorX);
+      const u = clamp((e.clientX - rect.left - trackPadX) / innerWidth, 0, 1);
+      lastAnchorRatioRef.current = u;
+
+      const scaleFactor = e.deltaY < 0 ? 1 / 1.24 : 1.24;
+      const next = computeZoomedCamera(
+        cam,
+        u,
+        curSpan * scaleFactor,
+        minSpan,
+        spanDays
+      );
+      commitCamera(next);
+      setHoverInfo({
+        xPx: trackPadX + u * innerWidth,
+        day: clamp(
+          Math.round(next.start + u * (next.end - next.start)),
+          0,
+          spanDays
+        ),
+      });
     };
 
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [applyZoomAnchored, zoom]);
+  }, [commitCamera, innerWidth, minSpan, spanDays, trackPadX]);
 
-  // Semantic LOD Layout:
-  // 1) All `isMajor` events ALWAYS expand as floating milestone cards even at 1x zoom.
-  // 2) Standard events appear as clean interactive day pins at low zoom (`zoom < 1.65`),
-  //    and smoothly expand into floating cards once zoomed in wherever lane clearance exists.
-  const placedEvents: PlacedTimelineCard[] = useMemo(() => {
+  // Semantic LOD layout within the visible window:
+  // - Major milestones (`isMajor === true`) ALWAYS show a floating preview card.
+  // - Standard events render cleanly as cyan dots when zoomed out, expanding smoothly
+  //   into full cards once zoomed in wherever horizontal clearance >= CARD_MIN_SEPARATION_PX.
+  const placedNodes: PlacedNode[] = useMemo(() => {
+    const visibleEvents = timeline.filter(
+      (ev) => ev.day >= camera.start - visibleSpan * 0.25 && ev.day <= camera.end + visibleSpan * 0.25
+    );
     const lanes: Record<'top-0' | 'bottom-0' | 'top-1' | 'bottom-1', number[]> = {
       'top-0': [],
       'bottom-0': [],
       'top-1': [],
       'bottom-1': [],
     };
-
-    const hasClearance = (lane: keyof typeof lanes, x: number, minGap: number) =>
-      lanes[lane].every((usedX) => Math.abs(usedX - x) >= minGap);
-
-    const slotOrder: Array<{ key: keyof typeof lanes; side: 'top' | 'bottom'; tier: 0 | 1 }> = [
+    const slotOrder: Array<{
+      key: keyof typeof lanes;
+      side: 'top' | 'bottom';
+      tier: 0 | 1;
+    }> = [
       { key: 'top-0', side: 'top', tier: 0 },
       { key: 'bottom-0', side: 'bottom', tier: 0 },
       { key: 'top-1', side: 'top', tier: 1 },
       { key: 'bottom-1', side: 'bottom', tier: 1 },
     ];
+    const hasClearance = (lane: keyof typeof lanes, x: number) =>
+      lanes[lane].every((usedX) => Math.abs(usedX - x) >= CARD_MIN_SEPARATION_PX);
 
-    const resultMap = new Map<string, PlacedTimelineCard>();
-    const majors = allEvents.filter((ev) => ev.isMajor);
-    const standards = allEvents.filter((ev) => !ev.isMajor);
+    const halfW = CARD_WIDTH_PX / 2;
+    const minCardX = halfW + 10;
+    const maxCardX = Math.max(minCardX, viewportWidth - halfW - 10);
 
-    // First reserve slots for Major milestones (guaranteed always visible!)
+    const majors = visibleEvents.filter((ev) => ev.isMajor);
+    const standards = visibleEvents.filter((ev) => !ev.isMajor);
+    const map = new Map<string, PlacedNode>();
+
     majors.forEach((ev, idx) => {
       const xPx = dayToPx(ev.day);
-      const preferredFirst = idx % 2 === 0 ? 0 : 1;
-      const orderedSlots = [
-        slotOrder[preferredFirst],
-        slotOrder[preferredFirst === 0 ? 1 : 0],
-        slotOrder[preferredFirst === 0 ? 2 : 3],
-        slotOrder[preferredFirst === 0 ? 3 : 2],
+      const cardCenterPx = clamp(xPx, minCardX, maxCardX);
+      const pref = idx % 2 === 0 ? 0 : 1;
+      const ordered = [
+        slotOrder[pref],
+        slotOrder[pref === 0 ? 1 : 0],
+        slotOrder[pref === 0 ? 2 : 3],
+        slotOrder[pref === 0 ? 3 : 2],
       ];
-
-      let chosen = orderedSlots[0];
-      for (const slot of orderedSlots) {
-        if (hasClearance(slot.key, xPx, CARD_MIN_SEPARATION_PX)) {
-          chosen = slot;
+      let chosen = ordered[0];
+      for (const s of ordered) {
+        if (hasClearance(s.key, cardCenterPx)) {
+          chosen = s;
           break;
         }
       }
-      lanes[chosen.key].push(xPx);
-      resultMap.set(ev.id, {
+      lanes[chosen.key].push(cardCenterPx);
+      map.set(ev.id, {
         event: ev,
         xPx,
+        cardCenterPx,
         side: chosen.side,
         tier: chosen.tier,
         isExpandedCard: true,
       });
     });
 
-    // Next place standard events: always expandable when zoomed & free of overlap
-    const allowStandardExpand = zoom >= 1.65;
+    const allowStandardExpand = zoomFactor >= 1.65;
     standards.forEach((ev, idx) => {
       const xPx = dayToPx(ev.day);
+      const cardCenterPx = clamp(xPx, minCardX, maxCardX);
       let chosen: (typeof slotOrder)[number] | null = null;
 
       if (allowStandardExpand) {
-        const preferredFirst = idx % 2 === 1 ? 0 : 1;
-        const orderedSlots = [
-          slotOrder[preferredFirst],
-          slotOrder[preferredFirst === 0 ? 1 : 0],
-          slotOrder[preferredFirst === 0 ? 2 : 3],
-          slotOrder[preferredFirst === 0 ? 3 : 2],
+        const pref = idx % 2 === 0 ? 1 : 0;
+        const ordered = [
+          slotOrder[pref],
+          slotOrder[pref === 0 ? 1 : 0],
+          slotOrder[pref === 0 ? 2 : 3],
+          slotOrder[pref === 0 ? 3 : 2],
         ];
-        for (const slot of orderedSlots) {
-          if (hasClearance(slot.key, xPx, CARD_MIN_SEPARATION_PX)) {
-            chosen = slot;
+        for (const s of ordered) {
+          if (hasClearance(s.key, cardCenterPx)) {
+            chosen = s;
             break;
           }
         }
       }
 
       if (chosen) {
-        lanes[chosen.key].push(xPx);
-        resultMap.set(ev.id, {
+        lanes[chosen.key].push(cardCenterPx);
+        map.set(ev.id, {
           event: ev,
           xPx,
+          cardCenterPx,
           side: chosen.side,
           tier: chosen.tier,
           isExpandedCard: true,
         });
       } else {
-        // Place compact day badge away from any nearby expanded card
         const topBlocked =
-          lanes['top-0'].some((usedX) => Math.abs(usedX - xPx) < CARD_WIDTH_PX * 0.56) ||
-          lanes['top-1'].some((usedX) => Math.abs(usedX - xPx) < CARD_WIDTH_PX * 0.56);
+          lanes['top-0'].some((usedX) => Math.abs(usedX - xPx) < halfW + 12) ||
+          lanes['top-1'].some((usedX) => Math.abs(usedX - xPx) < halfW + 12);
         const bottomBlocked =
-          lanes['bottom-0'].some((usedX) => Math.abs(usedX - xPx) < CARD_WIDTH_PX * 0.56) ||
-          lanes['bottom-1'].some((usedX) => Math.abs(usedX - xPx) < CARD_WIDTH_PX * 0.56);
+          lanes['bottom-0'].some((usedX) => Math.abs(usedX - xPx) < halfW + 12) ||
+          lanes['bottom-1'].some((usedX) => Math.abs(usedX - xPx) < halfW + 12);
         const pinSide: 'top' | 'bottom' =
           bottomBlocked && !topBlocked
             ? 'top'
@@ -329,10 +383,10 @@ export const TimelinePage: React.FC = () => {
               : idx % 2 === 0
                 ? 'top'
                 : 'bottom';
-
-        resultMap.set(ev.id, {
+        map.set(ev.id, {
           event: ev,
           xPx,
+          cardCenterPx: xPx,
           side: pinSide,
           tier: 0,
           isExpandedCard: false,
@@ -340,92 +394,145 @@ export const TimelinePage: React.FC = () => {
       }
     });
 
-    return allEvents
-      .map((ev) => resultMap.get(ev.id)!)
-      .filter(Boolean);
-  }, [allEvents, dayToPx, zoom]);
+    return visibleEvents.map((ev) => map.get(ev.id)!).filter(Boolean);
+  }, [camera.end, camera.start, dayToPx, timeline, viewportWidth, visibleSpan, zoomFactor]);
 
-  const expandedCardsCount = useMemo(
-    () => placedEvents.filter((p) => p.isExpandedCard).length,
-    [placedEvents]
-  );
-
-  // Adaptive ruler ticks
+  // Adaptive day ticks inside the current visible window
   const rulerTicks = useMemo(() => {
     const step = chooseTickStep(pxPerDay);
+    const firstTick = Math.ceil(camera.start / step) * step;
     const ticks: Array<{ day: number; xPx: number }> = [];
-    for (let d = 0; d <= spanDays; d += step) {
-      ticks.push({ day: d, xPx: dayToPx(d) });
-    }
-    if (ticks[ticks.length - 1]?.day !== spanDays && (spanDays % step) * pxPerDay >= 46) {
-      ticks.push({ day: spanDays, xPx: dayToPx(spanDays) });
+    for (let d = firstTick; d <= camera.end + 0.001; d += step) {
+      const safeDay = Math.round(d);
+      if (safeDay >= 0 && safeDay <= spanDays) {
+        ticks.push({ day: safeDay, xPx: dayToPx(safeDay) });
+      }
     }
     return ticks;
-  }, [dayToPx, pxPerDay, spanDays]);
+  }, [camera.end, camera.start, dayToPx, pxPerDay, spanDays]);
 
   const activeIdx = useMemo(() => {
-    const idx = allEvents.findIndex((ev) => ev.id === selectedId);
-    return idx >= 0 ? idx : Math.max(0, allEvents.length - 1);
-  }, [allEvents, selectedId]);
+    const idx = timeline.findIndex((ev) => ev.id === selectedId);
+    return idx >= 0 ? idx : Math.max(0, timeline.length - 1);
+  }, [timeline, selectedId]);
+  const activeEvent = timeline[activeIdx] ?? null;
 
-  const activeEvent = allEvents[activeIdx] ?? null;
+  const hasBothMajorAndRegular = useMemo(
+    () => timeline.some((e) => e.isMajor) && timeline.some((e) => !e.isMajor),
+    [timeline]
+  );
 
-  const filteredListEvents = useMemo(() => {
-    if (filterMode === 'all') return allEvents;
-    if (filterMode === 'major') return allEvents.filter((e) => e.isMajor);
-    return allEvents.filter((e) => e.category === filterMode);
-  }, [allEvents, filterMode]);
+  const visibleArchiveEvents = useMemo(() => {
+    if (filterMode === 'major') return timeline.filter((e) => e.isMajor);
+    return timeline;
+  }, [timeline, filterMode]);
 
-  const handleSelectPinOrCard = (placed: PlacedTimelineCard) => {
-    if (dragStateRef.current.moved) return;
+  // Slider maps exponentially [0..100] <-> [spanDays..minSpan] for linear-feeling magnification
+  const sliderValue = useMemo(() => {
+    if (spanDays <= minSpan) return 0;
+    const ratio = Math.log(spanDays / visibleSpan) / Math.log(spanDays / minSpan);
+    return clamp(Math.round(ratio * 100), 0, 100);
+  }, [minSpan, spanDays, visibleSpan]);
+
+  const handleSliderChange = (rawPct: number) => {
+    if (spanDays <= minSpan) return;
+    const targetSpan =
+      spanDays * Math.pow(minSpan / spanDays, clamp(rawPct, 0, 100) / 100);
+    zoomAt(targetSpan, resolveAnchorRatio());
+  };
+
+  // Pointer interactions on stage
+  const handleStageMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    dragRef.current = {
+      active: true,
+      startX: e.clientX,
+      startCam: cameraRef.current,
+      moved: false,
+    };
+  };
+
+  const handleStageMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const u = clamp((e.clientX - rect.left - trackPadX) / innerWidth, 0, 1);
+    lastAnchorRatioRef.current = u;
+
+    if (dragRef.current.active) {
+      const dx = e.clientX - dragRef.current.startX;
+      if (Math.abs(dx) > 4) dragRef.current.moved = true;
+      const startCam = dragRef.current.startCam;
+      const curSpan = startCam.end - startCam.start;
+      const shiftDays = -(dx / innerWidth) * curSpan;
+      const nextStart = clamp(
+        startCam.start + shiftDays,
+        0,
+        Math.max(0, spanDays - curSpan)
+      );
+      const next = { start: nextStart, end: nextStart + curSpan };
+      commitCamera(next);
+      setHoverInfo({
+        xPx: trackPadX + u * innerWidth,
+        day: clamp(Math.round(next.start + u * curSpan), 0, spanDays),
+      });
+      return;
+    }
+
+    const cam = cameraRef.current;
+    setHoverInfo({
+      xPx: trackPadX + u * innerWidth,
+      day: clamp(
+        Math.round(cam.start + u * (cam.end - cam.start)),
+        0,
+        spanDays
+      ),
+    });
+  };
+
+  const handleStageMouseLeave = () => {
+    setHoverInfo(null);
+    if (dragRef.current.active) {
+      dragRef.current.active = false;
+      window.setTimeout(() => {
+        dragRef.current.moved = false;
+      }, 40);
+    }
+  };
+
+  const handleStageMouseUp = () => {
+    if (!dragRef.current.active) return;
+    dragRef.current.active = false;
+    window.setTimeout(() => {
+      dragRef.current.moved = false;
+    }, 40);
+  };
+
+  const handleStageDoubleClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const u = clamp((e.clientX - rect.left - trackPadX) / innerWidth, 0, 1);
+    lastAnchorRatioRef.current = u;
+    zoomAt((cameraRef.current.end - cameraRef.current.start) / 2.2, u);
+  };
+
+  const handleNodeClick = (placed: PlacedNode) => {
+    if (dragRef.current.moved) return;
     setSelectedId(placed.event.id);
     if (!placed.isExpandedCard) {
-      const targetZoom = clamp(
-        Math.max(zoom * 2.2, spanDays / Math.max(6, Math.min(18, spanDays * 0.25))),
-        2.5,
-        maxZoom
-      );
-      focusDayRange(
-        Math.max(0, placed.event.day - Math.max(3, Math.round(spanDays / targetZoom / 2))),
-        Math.min(spanDays, placed.event.day + Math.max(3, Math.round(spanDays / targetZoom / 2)))
+      focusDay(
+        placed.event.day,
+        Math.min(visibleSpan * 0.45, Math.max(minSpan, Math.round(spanDays * 0.22)))
       );
     }
   };
 
-  const handleSaveModal = async (
-    input: Omit<TimelineEventItem, 'id'> & { id?: string }
-  ) => {
+  const handleDelete = async (ev: TimelineEventItem) => {
+    const ok = window.confirm(
+      isIt
+        ? `Eliminare "${ev.title}" (Day ${ev.day}) dalla timeline?`
+        : `Delete "${ev.titleEn || ev.title}" (Day ${ev.day})?`
+    );
+    if (!ok) return;
     setActionError(null);
-    if (isAdmin) {
-      await saveTimelineEvent(input);
-      return;
-    }
-    // Non-admin interactive test sandbox so placeholder flow is testable immediately
-    const sandboxId = input.id?.trim() || `local-${Date.now()}`;
-    const newItem: TimelineEventItem = {
-      ...input,
-      id: sandboxId,
-      createdAt: Date.now(),
-    };
-    setSandboxEvents((prev) => {
-      const rest = prev.filter((item) => item.id !== sandboxId);
-      return [...rest, newItem];
-    });
-    setSelectedId(sandboxId);
-  };
-
-  const handleDeleteEvent = async (ev: TimelineEventItem) => {
-    const confirmMsg = isIt
-      ? `Rimuovere "${ev.title}" (Day ${ev.day}) dalla timeline?`
-      : `Delete "${ev.titleEn || ev.title}" (Day ${ev.day}) from the timeline?`;
-    if (!window.confirm(confirmMsg)) return;
-    setActionError(null);
-
-    if (sandboxEvents.some((s) => s.id === ev.id) && !isAdmin) {
-      setSandboxEvents((prev) => prev.filter((s) => s.id !== ev.id));
-      return;
-    }
-
     try {
       await deleteTimelineEvent(ev.id);
     } catch (err) {
@@ -433,741 +540,606 @@ export const TimelinePage: React.FC = () => {
     }
   };
 
-  const handleToggleMajor = async (ev: TimelineEventItem) => {
-    setActionError(null);
-    const updated = { ...ev, isMajor: !ev.isMajor };
-    if (!isAdmin) {
-      setSandboxEvents((prev) => {
-        const rest = prev.filter((x) => x.id !== ev.id);
-        return [...rest, updated];
-      });
-      return;
-    }
-    try {
-      await saveTimelineEvent(updated);
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : String(err));
-    }
-  };
-
-  // Drag-to-pan handlers
-  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (zoom <= 1.02 || !viewportRef.current) return;
-    if ((e.target as HTMLElement).closest('button')) return;
-    dragStateRef.current = {
-      active: true,
-      startX: e.clientX,
-      startScrollLeft: viewportRef.current.scrollLeft,
-      moved: false,
-    };
-  };
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!dragStateRef.current.active || !viewportRef.current) return;
-    const dx = e.clientX - dragStateRef.current.startX;
-    if (Math.abs(dx) > 4) dragStateRef.current.moved = true;
-    viewportRef.current.scrollLeft = dragStateRef.current.startScrollLeft - dx;
-  };
-
-  const endDrag = () => {
-    window.setTimeout(() => {
-      dragStateRef.current.moved = false;
-    }, 40);
-    dragStateRef.current.active = false;
-  };
+  const isZoomed = zoomFactor > 1.03;
+  const viewStartDay = Math.max(0, Math.round(camera.start));
+  const viewEndDay = Math.min(spanDays, Math.round(camera.end));
 
   return (
     <div className="min-h-screen pt-28 pb-24 bg-bg-main relative overflow-hidden">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[500px] ambient-hero-glow"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[440px] ambient-hero-glow"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[420px] tech-grid-fade opacity-75"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[360px] tech-grid-fade opacity-65"
       />
 
       <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 text-left">
-        {/* Header */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div className="max-w-2xl space-y-3">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <Link
-                to="/"
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-mono text-text-secondary hover:text-text-primary transition-colors"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>{isIt ? 'Torna alla Home' : 'Back Home'}</span>
-              </Link>
-              <Badge variant="cyan">
-                <History className="w-3.5 h-3.5" />
-                <span>
-                  DAY 0 → DAY {currentWorldDay} ({isIt ? 'LIVE' : 'LIVE'})
-                </span>
-              </Badge>
-              {sandboxEvents.length > 0 && !isAdmin && (
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-amber-400/15 border border-amber-300/40 text-amber-300">
-                  {isIt ? 'Modifiche locali attive' : 'Local preview active'}
-                </span>
-              )}
-            </div>
-
-            <h1 className="text-3xl sm:text-5xl font-heading font-bold tracking-tight text-text-primary">
-              {isIt ? 'Timeline ' : 'Server '}
-              <span className="text-accent-cyan">
-                {isIt ? 'del Mondo' : 'Timeline'}
-              </span>
+        {/* Editorial Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+          <div className="max-w-2xl">
+            <span className="inline-block text-xs font-mono uppercase tracking-[0.2em] text-accent-cyan mb-2">
+              DAY 0 — DAY {currentWorldDay}
+            </span>
+            <h1 className="text-4xl sm:text-5xl font-heading font-bold tracking-tight text-text-primary">
+              Timeline<span className="text-accent-cyan">.</span>
             </h1>
-
-            <p className="text-sm sm:text-base text-text-secondary leading-relaxed">
+            <p className="mt-3 text-sm sm:text-base text-text-secondary leading-relaxed">
               {isIt
-                ? 'Esplora la storia di Fermium SMP dal Giorno 0 a oggi: dezoomata mostra solo i grandi traguardi e i cambi di versione; zoomando sui giorni si aprono tutte le farm e i perimetri.'
-                : 'Explore Fermium SMP from Day 0 to today: zoomed out highlights evergreen milestones and version upgrades; zooming in reveals day-by-day farms and perimeters.'}
+                ? 'Cronologia del mondo Fermium. Gli eventi importanti restano fissati sull’asse; usa la rotella sul grafico per zoomare sui singoli giorni.'
+                : 'Fermium world chronology. Major milestones stay pinned on the axis; scroll over the track to zoom into individual days.'}
             </p>
           </div>
 
-          {/* Staff / Sandbox Action */}
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          {isAdmin && (
             <button
               type="button"
               onClick={() => {
                 setEditingEvent(null);
                 setModalOpen(true);
               }}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent-cyan hover:bg-accent-cyan-hover text-[#061018] font-heading font-semibold text-xs sm:text-sm shadow-glow-cyan transition-all cursor-pointer active:scale-[0.97]"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent-cyan hover:bg-accent-cyan-hover text-[#061018] font-heading font-semibold text-xs sm:text-sm shadow-glow-cyan transition-colors cursor-pointer active:scale-[0.96] shrink-0 self-start md:self-auto"
             >
-              <Plus className="w-4 h-4 stroke-[2.5]" />
-              <span>
-                {isAdmin
-                  ? isIt
-                    ? 'Aggiungi Tappa (Oggi)'
-                    : 'Add Event (Today)'
-                  : isIt
-                    ? 'Prova Aggiunta Tappa (Oggi)'
-                    : 'Test Add Event (Today)'}
-              </span>
+              <Plus className="w-4 h-4 stroke-[2.25]" />
+              <span>{isIt ? 'Aggiungi tappa' : 'Add milestone'}</span>
             </button>
-
-            {sandboxEvents.length > 0 && !isAdmin && (
-              <button
-                type="button"
-                onClick={() => setSandboxEvents([])}
-                className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-mono text-text-secondary hover:text-white cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Reset</span>
-              </button>
-            )}
-          </div>
+          )}
         </div>
 
         {actionError && (
-          <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-xs font-mono text-rose-200">
+          <div className="rounded-xl border border-white/15 bg-bg-secondary px-4 py-3 text-xs font-mono text-text-primary">
             {actionError}
           </div>
         )}
 
-        {/* INTERACTIVE SEMANTIC-ZOOM TIMELINE CANVAS */}
-        <div className="glass-panel border-gradient-cyan rounded-3xl overflow-hidden">
-          {/* Top Zoom Toolbar */}
-          <div className="px-4 sm:px-6 py-3.5 border-b border-white/[0.08] flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-[#0C1119]/80">
-            {/* Presets */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => applyZoomAnchored(1)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-mono border transition-colors cursor-pointer ${
-                  zoom <= 1.05
-                    ? 'bg-accent-cyan/15 border-accent-cyan/50 text-accent-cyan font-semibold'
-                    : 'bg-white/[0.04] border-white/10 text-text-secondary hover:text-white'
-                }`}
-              >
-                <Maximize2 className="w-3 h-3" />
-                <span>{isIt ? 'Vista Completa (1×)' : 'Full View (1×)'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => focusDayRange(0, Math.min(spanDays, 18))}
-                className="px-2.5 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-[11px] font-mono text-text-secondary hover:text-white transition-colors cursor-pointer"
-              >
-                {isIt ? 'Inizio (D0–18)' : 'Early (D0–18)'}
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  focusDayRange(
-                    Math.max(0, spanDays - 14),
-                    spanDays
-                  )
-                }
-                className="px-2.5 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-[11px] font-mono text-text-secondary hover:text-white transition-colors cursor-pointer"
-              >
-                {isIt ? `Ultimi Giorni (D${Math.max(0, spanDays - 14)}–${spanDays})` : `Recent Days`}
-              </button>
+        {/* Interactive Cursor-Anchored Timeline Stage */}
+        <div className="rounded-2xl bg-[#0B1018]/90 border border-white/[0.08] overflow-hidden isolate shadow-glass">
+          {/* Quiet Utility Bar */}
+          <div className="px-4 sm:px-6 py-3 border-b border-white/[0.06] flex flex-wrap items-center justify-between gap-3 bg-[#090D14]/80">
+            <div className="flex items-center gap-4 text-xs font-mono">
+              <span className="text-text-primary font-semibold tabular-nums">
+                Day {viewStartDay} — Day {viewEndDay}
+              </span>
+              <span className="hidden sm:inline text-text-muted text-[11px]">
+                {hoverInfo
+                  ? `${isIt ? 'Cursore' : 'Cursor'}: Day ${hoverInfo.day}`
+                  : isIt
+                    ? 'Scorri con la rotella sul grafico per zoomare'
+                    : 'Scroll on the canvas to zoom at cursor'}
+              </span>
             </div>
 
-            {/* Zoom Slider & Readout */}
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="hidden sm:inline-block px-2 py-1 rounded-md bg-white/[0.04] border border-white/10 text-[10px] font-mono text-text-muted tabular-nums">
-                {expandedCardsCount}/{allEvents.length}{' '}
-                {isIt ? 'card visibili' : 'cards visible'}
-              </span>
-
-              <div className="flex items-center gap-1.5 bg-[#090D14] border border-white/10 rounded-xl px-2 py-1">
+            <div className="flex items-center gap-2">
+              {isZoomed && (
                 <button
                   type="button"
-                  onClick={() => applyZoomAnchored(zoom / 1.4)}
+                  onClick={() => commitCamera({ start: 0, end: spanDays })}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-[11px] font-mono text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>1×</span>
+                </button>
+              )}
+
+              <div className="flex items-center gap-1.5 rounded-xl bg-[#070A0F] border border-white/10 px-2 py-1">
+                <button
+                  type="button"
+                  onClick={() => zoomAt(visibleSpan * 1.4, resolveAnchorRatio())}
                   aria-label={isIt ? 'Riduci zoom' : 'Zoom out'}
-                  className="p-1 rounded-lg text-text-secondary hover:text-white hover:bg-white/[0.08] cursor-pointer"
+                  className="p-1 rounded-lg text-text-secondary hover:text-white cursor-pointer"
                 >
                   <ZoomOut className="w-3.5 h-3.5" />
                 </button>
 
                 <input
                   type="range"
-                  aria-label={isIt ? 'Livello zoom timeline' : 'Timeline zoom level'}
-                  min={1}
-                  max={maxZoom}
-                  step={0.1}
-                  value={zoom}
-                  onChange={(e) => applyZoomAnchored(Number(e.target.value))}
+                  aria-label={isIt ? 'Livello zoom timeline' : 'Timeline zoom'}
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={sliderValue}
+                  onChange={(e) => handleSliderChange(Number(e.target.value))}
                   className="w-24 sm:w-32 accent-accent-cyan cursor-pointer"
                 />
 
                 <button
                   type="button"
-                  onClick={() => applyZoomAnchored(zoom * 1.4)}
+                  onClick={() => zoomAt(visibleSpan / 1.4, resolveAnchorRatio())}
                   aria-label={isIt ? 'Aumenta zoom' : 'Zoom in'}
-                  className="p-1 rounded-lg text-text-secondary hover:text-white hover:bg-white/[0.08] cursor-pointer"
+                  className="p-1 rounded-lg text-text-secondary hover:text-white cursor-pointer"
                 >
                   <ZoomIn className="w-3.5 h-3.5" />
                 </button>
 
-                <span className="text-[11px] font-mono font-semibold text-accent-cyan tabular-nums min-w-[3.2rem] text-right">
-                  {zoom.toFixed(1)}×
+                <span className="text-[11px] font-mono font-semibold text-accent-cyan tabular-nums w-11 text-right">
+                  {zoomFactor.toFixed(1)}×
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Semantic Legend Strip */}
-          <div className="px-4 sm:px-6 py-2 bg-[#090D14]/60 border-b border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-text-muted">
-            <div className="flex flex-wrap items-center gap-4">
-              <span className="inline-flex items-center gap-1.5 text-amber-200/90">
-                <Star className="w-3 h-3 text-amber-300 fill-amber-300" />
-                <span>
-                  {isIt
-                    ? 'Milestone Principale / Versione (Sempre visibile anche a 1×)'
-                    : 'Major Milestone / Version (Always visible at 1×)'}
-                </span>
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-text-secondary">
-                <span className="w-2.5 h-2.5 rounded-full bg-accent-cyan ring-2 ring-accent-cyan/30" />
-                <span>
-                  {isIt
-                    ? 'Tappa Giornaliera (Usa rotella / slider per espandere)'
-                    : 'Daily Event (Scroll / zoom in to expand)'}
-                </span>
-              </span>
-            </div>
-
-            <span className="hidden md:inline-block text-[10px] text-text-muted">
-              {isIt
-                ? 'Rotella mouse sul grafico per zoomare · Trascina per scorrere'
-                : 'Mouse wheel to zoom · Drag to pan'}
-            </span>
-          </div>
-
-          {/* Horizontal Scrollable & Wheel-Zoomable Axis Stage */}
+          {/* Interactive World-Space Axis Canvas */}
           <div
-            ref={viewportRef}
-            onMouseDown={handleMouseDown}
-            onMouseMove={handleMouseMove}
-            onMouseUp={endDrag}
-            onMouseLeave={endDrag}
-            className={`relative w-full overflow-x-auto select-none ${
-              zoom > 1.02 ? 'cursor-grab active:cursor-grabbing' : ''
+            ref={stageRef}
+            onMouseDown={handleStageMouseDown}
+            onMouseMove={handleStageMouseMove}
+            onMouseUp={handleStageMouseUp}
+            onMouseLeave={handleStageMouseLeave}
+            onDoubleClick={handleStageDoubleClick}
+            className={`relative h-[370px] sm:h-[400px] w-full overflow-hidden select-none ${
+              isZoomed ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'
             }`}
           >
-            <div
-              className="relative h-[430px] sm:h-[460px]"
-              style={{ width: `${trackWidth}px` }}
-            >
-              {/* Today Vertical Beam Marker at World Age */}
+            {/* Cursor Hairline Readout */}
+            {hoverInfo && (
               <div
                 aria-hidden="true"
-                style={{ left: `${dayToPx(currentWorldDay)}px` }}
-                className="pointer-events-none absolute top-4 bottom-8 w-px bg-gradient-to-b from-transparent via-accent-cyan/45 to-transparent"
+                style={{ left: `${hoverInfo.xPx}px` }}
+                className="pointer-events-none absolute top-5 bottom-8 w-px bg-accent-cyan/25"
               >
-                <span className="absolute -top-0.5 -translate-x-1/2 px-2 py-0.5 rounded-md bg-accent-cyan/15 border border-accent-cyan/40 text-[9px] font-mono font-bold text-accent-cyan whitespace-nowrap">
-                  {isIt ? `Oggi · D${currentWorldDay}` : `Today · D${currentWorldDay}`}
+                <span className="absolute top-0 -translate-x-1/2 px-1.5 py-0.5 rounded bg-[#070A0F]/90 border border-accent-cyan/35 text-[10px] font-mono text-accent-cyan tabular-nums whitespace-nowrap">
+                  Day {hoverInfo.day}
                 </span>
               </div>
+            )}
 
-              {/* Central Horizontal Laser Axis */}
-              <div
-                aria-hidden="true"
-                className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[2px] bg-gradient-to-r from-accent-cyan/25 via-accent-cyan/75 to-amber-300/75 shadow-[0_0_16px_rgba(34,211,238,0.4)]"
-              />
-
-              {/* Adaptive Day Ruler Ticks */}
-              {rulerTicks.map((tick) => (
+            {/* Today Vertical Marker */}
+            {currentWorldDay >= camera.start - 0.5 &&
+              currentWorldDay <= camera.end + 0.5 && (
                 <div
-                  key={tick.day}
-                  style={{ left: `${tick.xPx}px` }}
-                  className="pointer-events-none absolute top-1/2 -translate-x-1/2"
+                  aria-hidden="true"
+                  style={{ left: `${dayToPx(currentWorldDay)}px` }}
+                  className="pointer-events-none absolute top-5 bottom-8 w-px bg-white/15"
                 >
-                  <div className="w-px h-3 bg-white/25 mx-auto -mt-1.5" />
-                  <span className="block mt-1.5 text-[10px] font-mono text-text-muted/85 tabular-nums whitespace-nowrap">
-                    D{tick.day}
+                  <span className="absolute bottom-0 -translate-x-1/2 px-2 py-0.5 rounded bg-[#070A0F] border border-white/15 text-[10px] font-mono text-text-secondary whitespace-nowrap tabular-nums">
+                    {isIt ? `Oggi · D${currentWorldDay}` : `Today · D${currentWorldDay}`}
                   </span>
                 </div>
-              ))}
+              )}
 
-              {/* Timeline Nodes & Cards */}
-              {placedEvents.map((placed) => {
-                const { event, xPx, side, tier, isExpandedCard } = placed;
-                const isSelected = event.id === activeEvent?.id;
-                const catMeta = TIMELINE_CATEGORY_META[event.category];
-                const titleText = isIt ? event.title : event.titleEn || event.title;
+            {/* Horizontal Cyan Laser Rail */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 h-px bg-gradient-to-r from-accent-cyan/20 via-accent-cyan/75 to-accent-cyan/20"
+            />
 
-                const stemHeight = !isExpandedCard
-                  ? 0
-                  : tier === 0
-                    ? 26
-                    : 108;
+            {/* Adaptive Day Ruler Ticks */}
+            {rulerTicks.map((tick) => (
+              <div
+                key={tick.day}
+                style={{ left: `${tick.xPx}px` }}
+                className="pointer-events-none absolute top-1/2 -translate-x-1/2"
+              >
+                <div className="w-px h-2.5 bg-white/20 mx-auto -mt-1.5" />
+                <span className="block mt-2 text-[10px] font-mono text-text-muted tabular-nums whitespace-nowrap">
+                  D{tick.day}
+                </span>
+              </div>
+            ))}
 
-                return (
-                  <div
-                    key={event.id}
+            {/* Timeline Markers & Floating Immersive Cards */}
+            {placedNodes.map((placed) => {
+              const { event, xPx, cardCenterPx, side, tier, isExpandedCard } =
+                placed;
+              const isSelected = event.id === activeEvent?.id;
+              const titleText = isIt ? event.title : event.titleEn || event.title;
+              const stemHeight = !isExpandedCard ? 0 : tier === 0 ? 22 : 112;
+
+              return (
+                <React.Fragment key={event.id}>
+                  {/* Node Marker strictly pinned on axis */}
+                  <button
+                    type="button"
+                    onClick={() => handleNodeClick(placed)}
                     style={{ left: `${xPx}px` }}
-                    className="absolute top-1/2 -translate-x-1/2"
+                    title={`Day ${event.day} · ${titleText}`}
+                    aria-label={`Day ${event.day}: ${titleText}`}
+                    className={`group/pin absolute top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 p-1.5 transition-transform duration-150 cursor-pointer focus:outline-none ${
+                      isSelected ? 'scale-125' : 'hover:scale-125'
+                    }`}
                   >
-                    {/* Anchor Marker directly on Axis */}
-                    <button
-                      type="button"
-                      onClick={() => handleSelectPinOrCard(placed)}
-                      title={`Day ${event.day} · ${titleText}`}
-                      aria-label={`Day ${event.day}: ${titleText}`}
-                      className={`group/dot relative z-20 -translate-y-1/2 flex items-center justify-center transition-transform duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-cyan ${
-                        isSelected ? 'scale-125' : 'hover:scale-125'
-                      }`}
-                    >
-                      {event.isMajor ? (
-                        <span
-                          className={`w-4 h-4 rotate-45 rounded-[3px] border-2 shadow-lg transition-colors ${
-                            event.category === 'version'
-                              ? 'bg-amber-300 border-[#070A0F] shadow-[0_0_16px_rgba(252,211,77,0.7)]'
-                              : 'bg-accent-cyan border-[#070A0F] shadow-[0_0_16px_rgba(34,211,238,0.65)]'
-                          }`}
-                        />
-                      ) : (
-                        <span
-                          className={`w-3.5 h-3.5 rounded-full border-2 border-[#070A0F] transition-colors ${
-                            catMeta.dotBg
-                          } ${
-                            isSelected
-                              ? 'ring-4 ring-accent-cyan/35'
-                              : 'ring-2 ring-white/15'
-                          }`}
-                        />
-                      )}
+                    {event.isMajor ? (
+                      <span
+                        className={`block w-3.5 h-3.5 rotate-45 rounded-[2px] border-2 border-[#070A0F] bg-yellow-400 shadow-[0_0_12px_rgba(250,204,21,0.65)] ${
+                          isSelected ? 'ring-2 ring-yellow-300/60' : ''
+                        }`}
+                      />
+                    ) : (
+                      <span
+                        className={`block w-2.5 h-2.5 rounded-full border-2 border-[#070A0F] bg-accent-cyan ${
+                          isSelected ? 'ring-2 ring-accent-cyan/60' : ''
+                        }`}
+                      />
+                    )}
 
-                      {/* Compact Day Badge on unexpanded standard pins */}
-                      {!isExpandedCard && (
-                        <span
-                          className={`absolute ${
-                            side === 'top' ? '-top-7' : 'top-5'
-                          } left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded bg-[#0C121B]/95 border border-white/15 group-hover/dot:border-accent-cyan/60 text-[9px] font-mono text-text-secondary group-hover/dot:text-white whitespace-nowrap tabular-nums shadow-md`}
-                        >
-                          D{event.day}
-                        </span>
-                      )}
-                    </button>
+                    {!isExpandedCard && (
+                      <span
+                        className={`absolute ${
+                          side === 'top' ? '-top-5' : 'top-5'
+                        } left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded bg-[#070A0F]/95 border border-white/15 group-hover/pin:border-accent-cyan/60 text-[9px] font-mono text-text-secondary group-hover/pin:text-white tabular-nums whitespace-nowrap`}
+                      >
+                        D{event.day}
+                      </span>
+                    )}
+                  </button>
 
-                    {/* Expanded Floating Card (Always rendered for isMajor, LOD for standard) */}
-                    {isExpandedCard && (
-                      <>
-                        {/* Vertical Connector Stem */}
+                  {/* Connector & Floating Full-Bleed Card */}
+                  {isExpandedCard && (
+                    <>
+                      <div
+                        aria-hidden="true"
+                        style={{
+                          left: `${xPx}px`,
+                          height: `${stemHeight}px`,
+                        }}
+                        className={`pointer-events-none absolute top-1/2 -translate-x-1/2 w-px ${
+                          side === 'top' ? '-translate-y-full' : ''
+                        } ${
+                          event.isMajor ? 'bg-yellow-400/55' : 'bg-accent-cyan/45'
+                        }`}
+                      />
+
+                      <button
+                        type="button"
+                        onClick={() => handleNodeClick(placed)}
+                        style={{
+                          width: `${CARD_WIDTH_PX}px`,
+                          left: `${cardCenterPx}px`,
+                          ...(side === 'top'
+                            ? { bottom: `calc(50% + ${stemHeight}px)` }
+                            : { top: `calc(50% + ${stemHeight}px)` }),
+                        }}
+                        className={`group/card absolute -translate-x-1/2 h-[88px] rounded-xl overflow-hidden isolate bg-[#070A10] text-left transition-[transform,box-shadow] duration-150 cursor-pointer active:scale-[0.97] focus:outline-none ${
+                          event.isMajor
+                            ? isSelected
+                              ? 'ring-2 ring-inset ring-yellow-400 shadow-[0_0_24px_-4px_rgba(250,204,21,0.45)] z-30'
+                              : 'ring-1 ring-inset ring-yellow-400/55 hover:ring-yellow-300 z-10'
+                            : isSelected
+                              ? 'ring-2 ring-inset ring-accent-cyan shadow-[0_0_24px_-4px_rgba(34,211,238,0.45)] z-30'
+                              : 'ring-1 ring-inset ring-white/15 hover:ring-accent-cyan/65 z-10'
+                        }`}
+                      >
+                        {event.imageUrl ? (
+                          <img
+                            src={event.imageUrl}
+                            alt={titleText}
+                            loading="lazy"
+                            className="absolute inset-0 w-full h-full object-cover rounded-[inherit] transition-transform duration-300 group-hover/card:scale-105"
+                          />
+                        ) : (
+                          <div className="absolute inset-0 pattern-dots opacity-50" />
+                        )}
+
                         <div
                           aria-hidden="true"
-                          style={{ height: `${stemHeight}px` }}
-                          className={`pointer-events-none absolute left-1/2 -translate-x-1/2 w-px ${
-                            side === 'top' ? 'bottom-2' : 'top-2'
-                          } ${
-                            event.isMajor
-                              ? event.category === 'version'
-                                ? 'bg-gradient-to-b from-amber-300/80 to-amber-300/20'
-                                : 'bg-gradient-to-b from-accent-cyan/80 to-accent-cyan/20'
-                              : 'bg-white/25'
-                          }`}
+                          className="absolute inset-0 bg-gradient-to-t from-[#05080D]/95 via-[#05080D]/40 to-transparent"
                         />
 
-                        <button
-                          type="button"
-                          onClick={() => handleSelectPinOrCard(placed)}
-                          style={{
-                            width: `${CARD_WIDTH_PX}px`,
-                            ...(side === 'top'
-                              ? { bottom: `${stemHeight + 8}px` }
-                              : { top: `${stemHeight + 8}px` }),
-                          }}
-                          className={`absolute left-1/2 -translate-x-1/2 z-10 rounded-xl border p-2 text-left transition-[transform,border-color,box-shadow,background-color] duration-150 cursor-pointer active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-cyan ${
-                            isSelected
-                              ? 'bg-[#121A26] border-accent-cyan shadow-[0_0_24px_-4px_rgba(34,211,238,0.45)] z-30'
-                              : event.isMajor
-                                ? 'bg-[#0E141E]/95 border-amber-300/35 hover:border-amber-300/75 shadow-glass-sm'
-                                : 'bg-[#0D131D]/90 border-white/15 hover:border-accent-cyan/50 shadow-glass-sm'
-                          }`}
-                        >
-                          {/* Tiny Preview Strip */}
-                          <div className="relative h-12 w-full rounded-lg overflow-hidden bg-[#080B10] border border-white/[0.07] mb-1.5">
-                            {event.imageUrl ? (
-                              <img
-                                src={event.imageUrl}
-                                alt={titleText}
-                                loading="lazy"
-                                className="w-full h-full object-cover"
-                              />
-                            ) : (
-                              <div className="w-full h-full flex items-center justify-center pattern-dots">
-                                <History className="w-4 h-4 text-text-muted" />
-                              </div>
-                            )}
-                            <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-[#06090E]/85 border border-white/15 text-[9px] font-mono font-bold text-accent-cyan tabular-nums">
-                              D{event.day}
+                        <div className="relative h-full p-2.5 flex flex-col justify-between">
+                          <div className="flex items-center justify-between gap-1">
+                            <span
+                              className={`px-1.5 py-0.5 rounded bg-[#06090E]/85 border text-[9px] font-mono font-semibold tabular-nums ${
+                                event.isMajor
+                                  ? 'border-yellow-400/50 text-yellow-300'
+                                  : 'border-accent-cyan/45 text-accent-cyan'
+                              }`}
+                            >
+                              Day {event.day}
                             </span>
-                            {event.versionTag ? (
-                              <span className="absolute top-1 right-1 px-1.5 py-0.5 rounded bg-amber-400/90 text-[#0B0F14] text-[9px] font-mono font-bold">
+
+                            {event.versionTag && (
+                              <span className="px-1.5 py-0.5 rounded bg-yellow-400 text-[#070A0F] text-[9px] font-mono font-bold">
                                 v{event.versionTag}
                               </span>
-                            ) : event.isMajor ? (
-                              <Star className="absolute top-1.5 right-1.5 w-3 h-3 text-amber-300 fill-amber-300 drop-shadow" />
-                            ) : null}
+                            )}
                           </div>
 
-                          <div className="text-[11px] font-heading font-semibold text-text-primary leading-tight line-clamp-2">
+                          <div className="text-[11px] font-heading font-semibold text-white leading-tight line-clamp-2">
                             {titleText}
                           </div>
-                        </button>
-                      </>
-                    )}
-                  </div>
-                );
-              })}
+                        </div>
+                      </button>
+                    </>
+                  )}
+                </React.Fragment>
+              );
+            })}
+
+            {/* Axis Legend Micro-strip */}
+            <div className="pointer-events-none absolute bottom-2.5 left-4 sm:left-6 flex items-center gap-4 text-[10px] font-mono text-text-muted">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2 h-2 rotate-45 rounded-[1px] bg-yellow-400" />
+                <span>{isIt ? 'Importante' : 'Major'}</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-accent-cyan" />
+                <span>{isIt ? 'Giornaliera' : 'Daily'}</span>
+              </span>
             </div>
           </div>
         </div>
 
-        {/* SELECTED EVENT SPOTLIGHT VIEWER */}
-        {activeEvent && (
-          <div className="glass-panel rounded-3xl border border-white/10 p-5 sm:p-7">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-              {/* Image Preview */}
-              <div className="lg:col-span-6 relative aspect-[16/9] rounded-2xl overflow-hidden bg-[#090D14] border border-white/10">
+        {/* IMMERSIVE SPOTLIGHT + ARCHIVE OR CLEAN EMPTY STATE */}
+        {timeline.length === 0 ? (
+          <div className="rounded-2xl bg-[#0B1018]/85 border border-white/[0.08] px-6 py-12 text-center space-y-3">
+            <h2 className="text-lg font-heading font-semibold text-text-primary">
+              {isIt ? 'Nessuna tappa pubblicata' : 'No milestones published yet'}
+            </h2>
+            <p className="text-sm text-text-secondary max-w-md mx-auto">
+              {isIt
+                ? 'Le tappe caricate dallo staff appariranno lungo la linea temporale a partire dal Giorno 0.'
+                : 'Milestones published by staff will appear along the timeline starting from Day 0.'}
+            </p>
+            {isAdmin && (
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingEvent(null);
+                    setModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-accent-cyan hover:bg-accent-cyan-hover text-[#061018] font-heading font-semibold text-xs cursor-pointer transition-colors"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>
+                    {isIt ? 'Aggiungi la prima tappa' : 'Publish first milestone'}
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
+        ) : (
+          <>
+            {/* Immersive Widescreen Spotlight */}
+            {activeEvent && (
+              <div className="relative rounded-2xl overflow-hidden isolate aspect-[16/9] sm:aspect-[21/9] min-h-[260px] bg-[#080C12] ring-1 ring-inset ring-white/10 shadow-glass">
                 {activeEvent.imageUrl ? (
                   <img
                     src={activeEvent.imageUrl}
-                    alt={isIt ? activeEvent.title : activeEvent.titleEn || activeEvent.title}
-                    className="w-full h-full object-cover"
+                    alt={
+                      isIt
+                        ? activeEvent.title
+                        : activeEvent.titleEn || activeEvent.title
+                    }
+                    className="absolute inset-0 w-full h-full object-cover rounded-[inherit]"
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center pattern-dots">
-                    <History className="w-10 h-10 text-text-muted" />
-                  </div>
+                  <div className="absolute inset-0 pattern-dots opacity-45" />
                 )}
 
-                <div className="absolute top-3 left-3 flex flex-wrap items-center gap-2">
-                  <span className="px-2.5 py-1 rounded-lg bg-[#070B11]/90 border border-accent-cyan/45 text-xs font-mono font-bold text-accent-cyan tabular-nums">
-                    DAY {activeEvent.day}
-                  </span>
-                  {activeEvent.versionTag && (
-                    <span className="px-2.5 py-1 rounded-lg bg-amber-400 text-[#090D14] text-xs font-mono font-bold">
-                      MC {activeEvent.versionTag}
-                    </span>
-                  )}
-                </div>
-              </div>
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-t from-[#06090F] via-[#06090F]/45 to-[#06090F]/20"
+                />
 
-              {/* Event Metadata & Actions */}
-              <div className="lg:col-span-6 space-y-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-mono ${
-                      TIMELINE_CATEGORY_META[activeEvent.category].pillClass
-                    }`}
-                  >
-                    <Tag className="w-3 h-3" />
-                    <span>
-                      {isIt
-                        ? TIMELINE_CATEGORY_META[activeEvent.category].labelIt
-                        : TIMELINE_CATEGORY_META[activeEvent.category].labelEn}
-                    </span>
-                  </span>
-
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/10 text-[11px] font-mono text-text-secondary">
-                    <Calendar className="w-3 h-3 text-accent-cyan" />
-                    <span>{formatTimelineDate(activeEvent.dateIso, isIt)}</span>
-                  </span>
-
-                  {activeEvent.isMajor && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-400/15 border border-amber-300/45 text-[11px] font-mono text-amber-300">
-                      <Star className="w-3 h-3 fill-amber-300" />
-                      <span>{isIt ? 'Sempre Visibile' : 'Pinned Milestone'}</span>
-                    </span>
-                  )}
-                </div>
-
-                <div>
-                  <h2 className="text-2xl sm:text-3xl font-heading font-bold text-text-primary tracking-tight">
-                    {isIt
-                      ? activeEvent.title
-                      : activeEvent.titleEn || activeEvent.title}
-                  </h2>
-                  {(activeEvent.subtitle || activeEvent.subtitleEn) && (
-                    <p className="mt-2 text-sm text-text-secondary leading-relaxed">
-                      {isIt
-                        ? activeEvent.subtitle
-                        : activeEvent.subtitleEn || activeEvent.subtitle}
-                    </p>
-                  )}
-                </div>
-
-                {/* Prev / Next + Zoom + Staff Actions */}
-                <div className="pt-3 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2.5">
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={activeIdx <= 0}
-                      onClick={() => {
-                        const prev = allEvents[activeIdx - 1];
-                        if (prev) setSelectedId(prev.id);
-                      }}
-                      className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-mono text-text-secondary hover:text-white disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                      <span>{isIt ? 'Prec.' : 'Prev'}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={activeIdx >= allEvents.length - 1}
-                      onClick={() => {
-                        const next = allEvents[activeIdx + 1];
-                        if (next) setSelectedId(next.id);
-                      }}
-                      className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-mono text-text-secondary hover:text-white disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
-                    >
-                      <span>{isIt ? 'Succ.' : 'Next'}</span>
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        focusDayRange(
-                          Math.max(0, activeEvent.day - 4),
-                          Math.min(spanDays, activeEvent.day + 4)
-                        )
-                      }
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-accent-cyan/15 hover:bg-accent-cyan/25 border border-accent-cyan/35 text-xs font-mono text-accent-cyan cursor-pointer"
-                    >
-                      <Crosshair className="w-3.5 h-3.5" />
-                      <span>{isIt ? 'Zooma qui' : 'Focus Day'}</span>
-                    </button>
-                  </div>
-
-                  {/* Quick edit / pin / delete controls */}
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleMajor(activeEvent)}
-                      title={
-                        activeEvent.isMajor
-                          ? isIt
-                            ? 'Rimuovi fissaggio permanente (solo zoom)'
-                            : 'Unpin major milestone'
-                          : isIt
-                            ? 'Fissa sempre visibile anche da dezoomato'
-                            : 'Pin always visible'
-                      }
-                      className={`inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border text-xs font-mono transition-colors cursor-pointer ${
-                        activeEvent.isMajor
-                          ? 'bg-amber-400/15 border-amber-300/45 text-amber-300'
-                          : 'bg-white/[0.04] border-white/10 text-text-secondary hover:text-white'
-                      }`}
-                    >
-                      <Star
-                        className={`w-3.5 h-3.5 ${
-                          activeEvent.isMajor ? 'fill-amber-300' : ''
+                {/* Top Bar: Day Pill + Top-Right Navigation */}
+                <div className="relative z-10 h-full p-5 sm:p-8 flex flex-col justify-between">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`px-2.5 py-1 rounded-lg bg-[#06090F]/85 border text-xs font-mono font-semibold tabular-nums ${
+                          activeEvent.isMajor
+                            ? 'border-yellow-400/55 text-yellow-300'
+                            : 'border-accent-cyan/45 text-accent-cyan'
                         }`}
-                      />
-                      <span className="hidden sm:inline">
-                        {activeEvent.isMajor
-                          ? isIt
-                            ? 'Fissata'
-                            : 'Pinned'
-                          : isIt
-                            ? 'Fissa'
-                            : 'Pin'}
+                      >
+                        Day {activeEvent.day}
                       </span>
-                    </button>
 
-                    {isAdmin && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingEvent(activeEvent);
-                            setModalOpen(true);
-                          }}
-                          aria-label={isIt ? 'Modifica tappa' : 'Edit event'}
-                          className="p-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-text-secondary hover:text-accent-cyan cursor-pointer"
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteEvent(activeEvent)}
-                          aria-label={isIt ? 'Elimina tappa' : 'Delete event'}
-                          className="p-2 rounded-xl bg-white/[0.04] hover:bg-rose-500/20 border border-white/10 hover:border-rose-400/40 text-text-secondary hover:text-rose-300 cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* FILTERABLE ARCHIVE GRID OF ALL TIMELINE MILESTONES */}
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <Clock className="w-4 h-4 text-accent-cyan" />
-              <h2 className="text-lg font-heading font-bold text-text-primary">
-                {isIt ? 'Tutte le Tappe del Server' : 'All Server Milestones'}
-              </h2>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(
-                [
-                  { id: 'all', labelIt: 'Tutte', labelEn: 'All' },
-                  { id: 'major', labelIt: 'Solo Principali (1×)', labelEn: 'Major Only (1×)' },
-                  { id: 'version', labelIt: 'Versioni', labelEn: 'Versions' },
-                  { id: 'perimeter', labelIt: 'Perimetri', labelEn: 'Perimeters' },
-                  { id: 'farm', labelIt: 'Farm', labelEn: 'Farms' },
-                ] as const
-              ).map((pill) => {
-                const active = filterMode === pill.id;
-                return (
-                  <button
-                    key={pill.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setFilterMode(pill.id)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-mono border transition-colors cursor-pointer ${
-                      active
-                        ? 'bg-accent-cyan text-[#061018] border-accent-cyan font-semibold'
-                        : 'bg-white/[0.03] border-white/10 text-text-secondary hover:text-text-primary'
-                    }`}
-                  >
-                    {isIt ? pill.labelIt : pill.labelEn}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {filteredListEvents.map((ev) => {
-              const catMeta = TIMELINE_CATEGORY_META[ev.category];
-              const isSelected = ev.id === activeEvent?.id;
-              const titleText = isIt ? ev.title : ev.titleEn || ev.title;
-              const subText = isIt ? ev.subtitle : ev.subtitleEn || ev.subtitle;
-              return (
-                <button
-                  key={ev.id}
-                  type="button"
-                  onClick={() => {
-                    setSelectedId(ev.id);
-                    focusDayRange(
-                      Math.max(0, ev.day - 5),
-                      Math.min(spanDays, ev.day + 5)
-                    );
-                  }}
-                  className={`group glass-panel rounded-2xl overflow-hidden border text-left transition-[transform,border-color] duration-200 hover:-translate-y-1 cursor-pointer active:scale-[0.98] ${
-                    isSelected
-                      ? 'border-accent-cyan/75 shadow-[0_0_24px_-6px_rgba(34,211,238,0.35)]'
-                      : 'border-white/[0.08] hover:border-white/25'
-                  }`}
-                >
-                  <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#090D14]">
-                    {ev.imageUrl ? (
-                      <img
-                        src={ev.imageUrl}
-                        alt={titleText}
-                        loading="lazy"
-                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center pattern-dots">
-                        <History className="w-7 h-7 text-text-muted" />
-                      </div>
-                    )}
-                    <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
-                      <span className="px-2 py-0.5 rounded-md bg-[#06090E]/90 border border-accent-cyan/45 text-[11px] font-mono font-bold text-accent-cyan tabular-nums">
-                        Day {ev.day}
-                      </span>
-                      {ev.versionTag && (
-                        <span className="px-2 py-0.5 rounded-md bg-amber-400 text-[#090D14] text-[11px] font-mono font-bold">
-                          v{ev.versionTag}
+                      {activeEvent.versionTag && (
+                        <span className="px-2.5 py-1 rounded-lg bg-yellow-400 text-[#06090F] text-xs font-mono font-bold">
+                          v{activeEvent.versionTag}
                         </span>
                       )}
-                    </div>
-                    {ev.isMajor && (
-                      <span className="absolute top-2.5 right-2.5 p-1 rounded-md bg-[#06090E]/85 border border-amber-300/45">
-                        <Star className="w-3.5 h-3.5 text-amber-300 fill-amber-300" />
+
+                      <span className="px-2.5 py-1 rounded-lg bg-[#06090F]/80 border border-white/10 text-xs font-mono text-text-secondary">
+                        {formatTimelineDate(activeEvent.dateIso, isIt)}
                       </span>
-                    )}
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={activeIdx <= 0}
+                        onClick={() => {
+                          const prev = timeline[activeIdx - 1];
+                          if (prev) setSelectedId(prev.id);
+                        }}
+                        aria-label={isIt ? 'Tappa precedente' : 'Previous event'}
+                        className="p-2 rounded-xl bg-[#06090F]/80 hover:bg-[#06090F] border border-white/15 text-text-secondary hover:text-white disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed transition-colors"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={activeIdx >= timeline.length - 1}
+                        onClick={() => {
+                          const next = timeline[activeIdx + 1];
+                          if (next) setSelectedId(next.id);
+                        }}
+                        aria-label={isIt ? 'Tappa successiva' : 'Next event'}
+                        className="p-2 rounded-xl bg-[#06090F]/80 hover:bg-[#06090F] border border-white/15 text-text-secondary hover:text-white disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed transition-colors"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => focusDay(activeEvent.day)}
+                        aria-label={isIt ? 'Centra sulla timeline' : 'Focus on timeline'}
+                        title={isIt ? 'Centra sulla timeline' : 'Focus on timeline'}
+                        className="p-2 rounded-xl bg-[#06090F]/80 hover:bg-[#06090F] border border-accent-cyan/40 text-accent-cyan cursor-pointer transition-colors"
+                      >
+                        <Crosshair className="w-4 h-4" />
+                      </button>
+
+                      {isAdmin && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingEvent(activeEvent);
+                              setModalOpen(true);
+                            }}
+                            aria-label={isIt ? 'Modifica' : 'Edit'}
+                            className="p-2 rounded-xl bg-[#06090F]/80 hover:bg-[#06090F] border border-white/15 text-text-secondary hover:text-accent-cyan cursor-pointer transition-colors"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(activeEvent)}
+                            aria-label={isIt ? 'Elimina' : 'Delete'}
+                            className="p-2 rounded-xl bg-[#06090F]/80 hover:bg-[#06090F] border border-white/15 text-text-secondary hover:text-white cursor-pointer transition-colors"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </div>
 
-                  <div className="p-4 space-y-2">
-                    <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
-                      <span
-                        className={`px-2 py-0.5 rounded-md border ${catMeta.pillClass}`}
-                      >
-                        {isIt ? catMeta.labelIt : catMeta.labelEn}
-                      </span>
-                      <span className="text-text-muted">
-                        {formatTimelineDate(ev.dateIso, isIt)}
-                      </span>
-                    </div>
-
-                    <h3 className="text-base font-heading font-bold text-text-primary group-hover:text-accent-cyan transition-colors">
-                      {titleText}
-                    </h3>
-
-                    {subText && (
-                      <p className="text-xs text-text-secondary line-clamp-2 leading-relaxed">
-                        {subText}
+                  {/* Bottom Headline Overlay */}
+                  <div className="max-w-2xl space-y-1.5">
+                    <h2 className="text-2xl sm:text-3xl font-heading font-bold text-white tracking-tight">
+                      {isIt
+                        ? activeEvent.title
+                        : activeEvent.titleEn || activeEvent.title}
+                    </h2>
+                    {(activeEvent.subtitle || activeEvent.subtitleEn) && (
+                      <p className="text-sm text-text-secondary leading-relaxed">
+                        {isIt
+                          ? activeEvent.subtitle
+                          : activeEvent.subtitleEn || activeEvent.subtitle}
                       </p>
                     )}
                   </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+                </div>
+              </div>
+            )}
+
+            {/* Full-Bleed Immersive Card Grid (No Boxy Footers, Zero Corner Bleed) */}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xs font-mono uppercase tracking-[0.16em] text-text-muted">
+                  {isIt
+                    ? `Archivio (${visibleArchiveEvents.length})`
+                    : `Archive (${visibleArchiveEvents.length})`}
+                </span>
+
+                {hasBothMajorAndRegular && (
+                  <div className="inline-flex items-center p-0.5 rounded-xl bg-[#0B1018] border border-white/10 text-xs font-mono">
+                    <button
+                      type="button"
+                      onClick={() => setFilterMode('all')}
+                      className={`px-3 py-1 rounded-lg transition-colors cursor-pointer ${
+                        filterMode === 'all'
+                          ? 'bg-accent-cyan text-[#061018] font-semibold'
+                          : 'text-text-secondary hover:text-white'
+                      }`}
+                    >
+                      {isIt ? 'Tutte' : 'All'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFilterMode('major')}
+                      className={`px-3 py-1 rounded-lg transition-colors cursor-pointer ${
+                        filterMode === 'major'
+                          ? 'bg-yellow-400 text-[#06090F] font-semibold'
+                          : 'text-text-secondary hover:text-white'
+                      }`}
+                    >
+                      {isIt ? 'Importanti' : 'Major'}
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                {visibleArchiveEvents.map((ev) => {
+                  const isSelected = ev.id === activeEvent?.id;
+                  const titleText = isIt ? ev.title : ev.titleEn || ev.title;
+                  const subText = isIt
+                    ? ev.subtitle
+                    : ev.subtitleEn || ev.subtitle;
+
+                  return (
+                    <button
+                      key={ev.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedId(ev.id);
+                        focusDay(ev.day);
+                      }}
+                      className={`group relative flex flex-col justify-end text-left w-full aspect-[16/10] rounded-2xl overflow-hidden isolate bg-[#080C12] transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 cursor-pointer active:scale-[0.98] focus:outline-none ${
+                        isSelected
+                          ? ev.isMajor
+                            ? 'ring-2 ring-inset ring-yellow-400 shadow-[0_0_24px_-6px_rgba(250,204,21,0.35)]'
+                            : 'ring-2 ring-inset ring-accent-cyan shadow-[0_0_24px_-6px_rgba(34,211,238,0.35)]'
+                          : 'ring-1 ring-inset ring-white/10 hover:ring-white/30'
+                      }`}
+                    >
+                      {ev.imageUrl ? (
+                        <img
+                          src={ev.imageUrl}
+                          alt={titleText}
+                          loading="lazy"
+                          className="absolute inset-0 w-full h-full object-cover rounded-[inherit] transition-transform duration-300 group-hover:scale-[1.03]"
+                        />
+                      ) : (
+                        <div className="absolute inset-0 pattern-dots opacity-40" />
+                      )}
+
+                      <div
+                        aria-hidden="true"
+                        className="absolute inset-0 bg-gradient-to-t from-[#05080D]/95 via-[#05080D]/40 to-transparent"
+                      />
+
+                      <div className="relative z-10 h-full p-4 flex flex-col justify-between">
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={`px-2 py-0.5 rounded-md bg-[#06090E]/85 border text-[11px] font-mono font-semibold tabular-nums ${
+                              ev.isMajor
+                                ? 'border-yellow-400/50 text-yellow-300'
+                                : 'border-accent-cyan/45 text-accent-cyan'
+                            }`}
+                          >
+                            Day {ev.day}
+                          </span>
+
+                          {ev.versionTag && (
+                            <span className="px-2 py-0.5 rounded-md bg-yellow-400 text-[#06090F] text-[10px] font-mono font-bold">
+                              v{ev.versionTag}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="space-y-1">
+                          <div className="text-[11px] font-mono text-text-secondary/90">
+                            {formatTimelineDate(ev.dateIso, isIt)}
+                          </div>
+                          <h3 className="text-base font-heading font-bold text-white leading-snug">
+                            {titleText}
+                          </h3>
+                          {subText && (
+                            <p className="text-xs text-text-secondary line-clamp-1">
+                              {subText}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </>
+        )}
       </div>
 
-      {/* Add / Edit Timeline Event Modal */}
+      {/* Add / Edit Modal */}
       <TimelineEventFormModal
         isOpen={modalOpen}
         initialEvent={editingEvent}
@@ -1175,7 +1147,7 @@ export const TimelinePage: React.FC = () => {
           setModalOpen(false);
           setEditingEvent(null);
         }}
-        onSave={handleSaveModal}
+        onSave={saveTimelineEvent}
       />
     </div>
   );
