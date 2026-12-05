@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { BarChart3, Search, UserPlus, X } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowRight, BarChart3, Search, Trophy, UserPlus, X } from 'lucide-react';
 import type { Member, MemberRoleGroup, MemberStats } from '../../types';
 import {
   buildFallbackStatsForName,
@@ -292,6 +292,17 @@ export const MembersPreview: React.FC = () => {
             </button>
           </div>
         )}
+
+        <div className="mt-12 sm:mt-14 flex justify-center">
+          <Link
+            to="/classifica"
+            className="group inline-flex items-center gap-3 px-6 py-3.5 rounded-2xl glass-panel border-gradient-cyan text-sm font-heading font-semibold text-text-primary hover:text-accent-cyan hover:shadow-glow-cyan transition-[color,box-shadow,transform] duration-200 ease-out-Quart active:scale-[0.96] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-cyan/80"
+          >
+            <Trophy className="w-4 h-4 text-accent-cyan shrink-0" />
+            <span>{isIt ? 'Apri la Classifica Completa' : 'Open Full Leaderboard'}</span>
+            <ArrowRight className="w-4 h-4 text-accent-cyan transition-transform duration-200 ease-out-Quart group-hover:translate-x-1 shrink-0" />
+          </Link>
+        </div>
       </div>
 
       <MemberStatsModal
