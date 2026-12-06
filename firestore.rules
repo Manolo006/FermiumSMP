@@ -8,12 +8,11 @@ rules_version = '2';
 // for the Fermium SMP website CMS.
 //
 // NOTE ON PUBLIC READS:
-// The six CMS content collections below (cms_members, cms_projects, cms_gallery,
-// cms_videos, cms_schematics, cms_timeline) are explicitly configured for public
-// unauthenticated read access so the public Fermium SMP portal renders live CMS
-// content without requiring visitor login. None of these collections store PII
-// (only public Minecraft usernames, public Mojang UUIDs, builds, media links,
-// timeline events, and .litematic files).
+// The five CMS content collections below (cms_members, cms_projects, cms_gallery,
+// cms_videos, cms_schematics) are explicitly configured for public unauthenticated
+// read access so the public Fermium SMP portal renders live CMS content without
+// requiring visitor login. None of these collections store PII (only public
+// Minecraft usernames, public Mojang UUIDs, builds, media links, and .litematic files).
 // Admin allowlist emails (PII) are isolated in cms_meta/admins and readable ONLY
 // by verified Fermium admins.
 //
@@ -100,24 +99,6 @@ rules_version = '2';
 //   - order: int (optional, 0..10000)
 //   - createdAt, updatedAt, createdBy, updatedBy (optional audit fields)
 //
-// Collection: cms_timeline
-// Document ID: timeline event slug or Firestore auto-ID
-// Fields:
-//   - id: string (optional, 1..100 chars)
-//   - day: number (required unless deleted == true, 0..100000) - server age day number
-//   - dateIso: string (optional, 0..30 chars) - ISO calendar date YYYY-MM-DD
-//   - title: string (required unless deleted == true, 1..160 chars)
-//   - titleEn: string (optional, 0..160 chars)
-//   - subtitle: string (optional, 0..500 chars)
-//   - subtitleEn: string (optional, 0..500 chars)
-//   - category: string (optional, enum: 'launch' | 'version' | 'milestone' | 'perimeter' | 'farm' | 'build')
-//   - isMajor: bool (optional) - always visible at max zoom-out
-//   - versionTag: string (optional, 0..40 chars)
-//   - imageUrl: string (optional, empty, http(s), safe relative path, or raster data URL <= 950KB)
-//   - deleted: bool (optional, tombstone flag)
-//   - order, slotNumber: number (optional, 0..100000)
-//   - createdAt, updatedAt, createdBy, updatedBy (optional audit fields)
-//
 // Collection: cms_meta
 // Document ID: 'admins' (strictly enforced)
 // Fields:
@@ -148,7 +129,7 @@ rules_version = '2';
 // Collection: server_status
 // Document ID: 'player_stats' (strictly enforced single live player statistics document)
 // Fields (publicly readable, no PII):
-//   - players: list<map> (required, max 120 items; inspected entries: {name: 1..40 string, uuid?: <=36 string, playTimeHours: 0..1000000 number, blocksMined: 0..2000000000 number, blocksPlaced: 0..2000000000 number, deaths: 0..100000000 number, mobKills: 0..2000000000 number, distanceKm: 0..100000000 number, carpetScore: 0..2000000000 number, topBlocks: list<map> (required, max 30 items; {id: 1..80 string, label: 1..80 string, count: 0..2000000000 number}), topPlacedBlocks?: list<map> (optional, max 30 items; same entry schema), topKilledMobs?: list<map> (optional, max 30 items; same entry schema)})
+//   - players: list<map> (required, max 120 items; inspected entries: {name: 1..40 string, uuid?: <=36 string, playTimeHours: 0..1000000 number, blocksMined: 0..2000000000 number, blocksPlaced: 0..2000000000 number, deaths: 0..100000000 number, mobKills: 0..2000000000 number, distanceKm: 0..100000000 number, carpetScore: 0..2000000000 number, topBlocks / topPlacedBlocks? / topKilledMobs?: list<map> (max 30 items; {id: 1..80 string, label: 1..80 string, count: 0..2000000000 number})})
 //   - updatedAtMs: number (required, > 0)
 //   - updatedAt: timestamp (optional)
 //
@@ -398,15 +379,16 @@ service cloud.firestore {
       return blocks is list &&
         blocks.size() <= 30 &&
         (blocks.size() < 1 || isValidTopBlockEntry(blocks[0])) &&
-        (blocks.size() < 2 || isValidTopBlockEntry(blocks[1]));
+        (blocks.size() < 2 || isValidTopBlockEntry(blocks[1])) &&
+        (blocks.size() < 3 || isValidTopBlockEntry(blocks[2]));
     }
 
     function isValidPlayerStatsEntry(p) {
       return p is map &&
         p.keys().hasOnly([
           'name', 'uuid', 'playTimeHours', 'blocksMined', 'blocksPlaced',
-          'deaths', 'mobKills', 'distanceKm', 'carpetScore',
-          'topBlocks', 'topPlacedBlocks', 'topKilledMobs'
+          'deaths', 'mobKills', 'distanceKm', 'carpetScore', 'topBlocks',
+          'topPlacedBlocks', 'topKilledMobs'
         ]) &&
         ('name' in p) && p.name is string && p.name.size() >= 1 && p.name.size() <= 40 &&
         (!('uuid' in p) || (p.uuid is string && p.uuid.size() <= 36)) &&
@@ -602,39 +584,6 @@ service cloud.firestore {
       );
     }
 
-    function isValidTimelineEvent(data) {
-      let allowed = [
-        'id', 'day', 'dateIso', 'title', 'titleEn', 'subtitle', 'subtitleEn',
-        'category', 'isMajor', 'versionTag', 'imageUrl',
-        'deleted', 'order', 'slotNumber',
-        'createdAt', 'updatedAt', 'createdBy', 'updatedBy'
-      ];
-      let validCategories = [
-        'launch', 'version', 'milestone', 'perimeter', 'farm', 'build'
-      ];
-      let optionalFieldsValid =
-        hasOnlyAllowedFields(data, allowed) &&
-        isValidOptionalBool(data, 'deleted') &&
-        isValidOptionalString(data, 'id', 1, 100) &&
-        isValidOptionalNumber(data, 'day', 0, 100000) &&
-        isValidOptionalString(data, 'dateIso', 0, 30) &&
-        isValidOptionalString(data, 'title', 1, 160) &&
-        isValidOptionalString(data, 'titleEn', 0, 160) &&
-        isValidOptionalString(data, 'subtitle', 0, 500) &&
-        isValidOptionalString(data, 'subtitleEn', 0, 500) &&
-        (!('category' in data) || (data.category is string && data.category in validCategories)) &&
-        isValidOptionalBool(data, 'isMajor') &&
-        isValidOptionalString(data, 'versionTag', 0, 40) &&
-        isValidOptionalImageSource(data, 'imageUrl') &&
-        isValidOptionalNumber(data, 'order', 0, 100000) &&
-        isValidOptionalNumber(data, 'slotNumber', 0, 100000);
-
-      return optionalFieldsValid && (
-        isTombstone(data) ||
-        hasRequiredFields(data, ['day', 'title'])
-      );
-    }
-
     function isValidAdminsMeta(data) {
       let allowed = ['emails', 'createdAt', 'updatedAt', 'createdBy', 'updatedBy'];
       return hasOnlyAllowedFields(data, allowed) &&
@@ -738,17 +687,6 @@ service cloud.firestore {
         isValidAuditFieldsOnCreate(request.resource.data);
       allow update: if isFermiumAdmin() &&
         isValidSchematic(request.resource.data) &&
-        isValidAuditFieldsOnUpdate(request.resource.data);
-      allow delete: if isFermiumAdmin();
-    }
-
-    match /cms_timeline/{docId} {
-      allow read: if true;
-      allow create: if isFermiumAdmin() &&
-        isValidTimelineEvent(request.resource.data) &&
-        isValidAuditFieldsOnCreate(request.resource.data);
-      allow update: if isFermiumAdmin() &&
-        isValidTimelineEvent(request.resource.data) &&
         isValidAuditFieldsOnUpdate(request.resource.data);
       allow delete: if isFermiumAdmin();
     }
