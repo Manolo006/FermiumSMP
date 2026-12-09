@@ -100,6 +100,7 @@ const METRIC_ICONS: Record<
   mobKills: Swords,
   distanceKm: Footprints,
   survival: HeartPulse,
+  bedrockRemoved: Layers,
   deaths: Skull,
   carpetScore: Award,
 };

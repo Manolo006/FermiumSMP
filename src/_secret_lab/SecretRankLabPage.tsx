@@ -10,6 +10,7 @@ import {
   Flame,
   Footprints,
   Hammer,
+  Layers,
   Lock,
   Pickaxe,
   RotateCcw,
@@ -377,6 +378,20 @@ const SecretRankLabConsole: React.FC = () => {
       accentText: 'text-sky-300',
     },
     {
+      key: 'bedrockRemoved',
+      labelIt: '+ Bedrock Rotta',
+      labelEn: '+ Bedrock Removed',
+      max: 5000,
+      step: 10,
+      unit: '',
+      nudges: [
+        { label: '+50', add: 50 },
+        { label: '+250', add: 250 },
+        { label: '+1k', add: 1000 },
+      ],
+      accentText: 'text-indigo-300',
+    },
+    {
       key: 'deaths',
       labelIt: '+ Morti simulate',
       labelEn: '+ Simulated Deaths',
@@ -654,7 +669,7 @@ const SecretRankLabConsole: React.FC = () => {
           </div>
         </section>
 
-        {/* 02 // 6-CATEGORY HEAD-TO-HEAD BREAKDOWN */}
+        {/* 02 // 7-CATEGORY HEAD-TO-HEAD BREAKDOWN */}
         <section className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-xs font-mono uppercase tracking-[0.16em] text-amber-300">
@@ -664,8 +679,8 @@ const SecretRankLabConsole: React.FC = () => {
                   ? `Testa a Testa: ${effectiveTargetRow.name} (#2) vs ${selectedRow.name} (#1)`
                   : `Head-to-Head: ${effectiveTargetRow.name} (#2) vs ${selectedRow.name} (#1)`
                 : isIt
-                  ? `Testa a Testa 6 Categorie (${selectedRow.name} vs ${effectiveTargetRow.name})`
-                  : `6-Metric Head-to-Head (${selectedRow.name} vs ${effectiveTargetRow.name})`}
+                  ? `Testa a Testa 7 Categorie (${selectedRow.name} vs ${effectiveTargetRow.name})`
+                  : `7-Metric Head-to-Head (${selectedRow.name} vs ${effectiveTargetRow.name})`}
             </h2>
             <span className="text-[11px] font-mono text-text-muted">
               {isIt
@@ -800,7 +815,7 @@ const SecretRankLabConsole: React.FC = () => {
                   <span>Reset</span>
                 </button>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
                 {[
                   {
                     key: 'blocksPlacedPerHour' as const,
@@ -817,6 +832,10 @@ const SecretRankLabConsole: React.FC = () => {
                   {
                     key: 'distanceKmPerHour' as const,
                     label: 'Km/h',
+                  },
+                  {
+                    key: 'bedrockRemovedPerHour' as const,
+                    label: isIt ? 'Bedrock rotta/h' : 'Bedrock/h',
                   },
                 ].map((field) => (
                   <label key={field.key} className="block space-y-1">
@@ -876,6 +895,13 @@ const SecretRankLabConsole: React.FC = () => {
                   label: 'Playtime',
                   value: `+${fmtNum(combo.deltas.playTimeHours, 1)} h`,
                   tone: 'text-sky-300 border-sky-400/35 bg-sky-400/10',
+                });
+              }
+              if (combo.deltas.bedrockRemoved > 0) {
+                items.push({
+                  label: 'Bedrock',
+                  value: `+${fmtNum(combo.deltas.bedrockRemoved)}`,
+                  tone: 'text-indigo-300 border-indigo-400/35 bg-indigo-400/10',
                 });
               }
 
@@ -963,8 +989,8 @@ const SecretRankLabConsole: React.FC = () => {
             })}
           </div>
 
-          {/* 5 Solo Stat Paths */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          {/* 6 Solo Stat Paths */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
             {soloPaths.map((path, idx) => {
               const Icon =
                 path.metric === 'blocksPlaced'
@@ -975,7 +1001,9 @@ const SecretRankLabConsole: React.FC = () => {
                       ? Swords
                       : path.metric === 'distanceKm'
                         ? Footprints
-                        : Clock;
+                        : path.metric === 'bedrockRemoved'
+                          ? Layers
+                          : Clock;
 
               const isTopSpeed = idx === 0 && path.achievableAlone;
 

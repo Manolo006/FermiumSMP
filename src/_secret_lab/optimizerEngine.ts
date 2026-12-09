@@ -9,7 +9,8 @@ export type OptimizerMetricKey =
   | 'blocksMined'
   | 'mobKills'
   | 'distanceKm'
-  | 'playTimeHours';
+  | 'playTimeHours'
+  | 'bedrockRemoved';
 
 export type BreakdownCategoryKey = OptimizerMetricKey | 'survival';
 
@@ -24,6 +25,7 @@ export interface GrindRates {
   blocksMinedPerHour: number;
   mobKillsPerHour: number;
   distanceKmPerHour: number;
+  bedrockRemovedPerHour: number;
 }
 
 export const DEFAULT_GRIND_RATES: GrindRates = {
@@ -31,6 +33,7 @@ export const DEFAULT_GRIND_RATES: GrindRates = {
   blocksMinedPerHour: 60000,
   mobKillsPerHour: 150000,
   distanceKmPerHour: 200,
+  bedrockRemovedPerHour: 600,
 };
 
 export interface WhatIfDeltas {
@@ -39,6 +42,7 @@ export interface WhatIfDeltas {
   mobKills: number;
   distanceKm: number;
   playTimeHours: number;
+  bedrockRemoved: number;
   deaths: number;
 }
 
@@ -48,6 +52,7 @@ export const ZERO_DELTAS: WhatIfDeltas = {
   mobKills: 0,
   distanceKm: 0,
   playTimeHours: 0,
+  bedrockRemoved: 0,
   deaths: 0,
 };
 
@@ -165,6 +170,7 @@ function computeExactStatsAndScores(entries: OptimizerRosterEntry[]): {
         distanceKm: 1,
         mobKills: 1,
         survival: 1,
+        bedrockRemoved: 1,
       },
     };
   }
@@ -175,6 +181,7 @@ function computeExactStatsAndScores(entries: OptimizerRosterEntry[]): {
   let maxDist = 0;
   let maxMobs = 0;
   let maxSurv = 0;
+  let maxBedrock = 0;
 
   for (const e of entries) {
     const s = e.stats;
@@ -184,12 +191,14 @@ function computeExactStatsAndScores(entries: OptimizerRosterEntry[]): {
     const dist = nonNeg(s.distanceKm);
     const mobs = nonNeg(s.mobKills);
     const surv = hours / (nonNeg(s.deaths) + 1);
+    const bedrock = nonNeg(s.bedrockRemoved);
     if (mined > maxMined) maxMined = mined;
     if (hours > maxHours) maxHours = hours;
     if (placed > maxPlaced) maxPlaced = placed;
     if (dist > maxDist) maxDist = dist;
     if (mobs > maxMobs) maxMobs = mobs;
     if (surv > maxSurv) maxSurv = surv;
+    if (bedrock > maxBedrock) maxBedrock = bedrock;
   }
 
   const official = computeMemberOverallRankings(
@@ -205,7 +214,9 @@ function computeExactStatsAndScores(entries: OptimizerRosterEntry[]): {
       OVERALL_SCORE_WEIGHTS.distanceKm * sqrtNorm(nonNeg(s.distanceKm), maxDist) +
       OVERALL_SCORE_WEIGHTS.mobKills * sqrtNorm(nonNeg(s.mobKills), maxMobs) +
       OVERALL_SCORE_WEIGHTS.survival *
-        sqrtNorm(nonNeg(s.playTimeHours) / (nonNeg(s.deaths) + 1), maxSurv);
+        sqrtNorm(nonNeg(s.playTimeHours) / (nonNeg(s.deaths) + 1), maxSurv) +
+      OVERALL_SCORE_WEIGHTS.bedrockRemoved *
+        sqrtNorm(nonNeg(s.bedrockRemoved), maxBedrock);
 
     const officialRow = official.byMemberId.get(e.id);
     return {
@@ -231,6 +242,7 @@ function computeExactStatsAndScores(entries: OptimizerRosterEntry[]): {
       distanceKm: maxDist,
       mobKills: maxMobs,
       survival: maxSurv,
+      bedrockRemoved: maxBedrock,
     },
   };
 }
@@ -254,6 +266,10 @@ function applyDeltasToEntry(
     0,
     Math.round((nonNeg(s.playTimeHours) + nonNeg(deltas.playTimeHours)) * 10) / 10
   );
+  const bedrockRemoved = Math.max(
+    0,
+    Math.round(nonNeg(s.bedrockRemoved) + nonNeg(deltas.bedrockRemoved))
+  );
   const deaths = Math.max(0, Math.round(nonNeg(s.deaths) + nonNeg(deltas.deaths)));
 
   return {
@@ -265,6 +281,7 @@ function applyDeltasToEntry(
       mobKills,
       distanceKm,
       playTimeHours,
+      bedrockRemoved,
       deaths,
       carpetScore: blocksMined + blocksPlaced,
     },
@@ -349,6 +366,8 @@ function getRatePerHour(metric: OptimizerMetricKey, rates: GrindRates): number {
       return Math.max(1, rates.distanceKmPerHour);
     case 'playTimeHours':
       return 1;
+    case 'bedrockRemoved':
+      return Math.max(1, rates.bedrockRemovedPerHour);
   }
 }
 
@@ -362,6 +381,8 @@ export function computeCategoryBreakdown(
   const player = byId.get(playerId)?.stats;
   const target = byId.get(targetId)?.stats;
   if (!player || !target) return [];
+
+  const bedrockRate = getRatePerHour('bedrockRemoved', rates);
 
   const rowsDef: Array<{
     key: BreakdownCategoryKey;
@@ -440,6 +461,20 @@ export function computeCategoryBreakdown(
       oneHourDeltaLabel: '+1h (AFK)',
       readVal: (s) => nonNeg(s.playTimeHours) / (nonNeg(s.deaths) + 1),
     },
+    {
+      key: 'bedrockRemoved',
+      labelIt: 'Bedrock Rotta',
+      labelEn: 'Bedrock Removed',
+      weightPct: Math.round(OVERALL_SCORE_WEIGHTS.bedrockRemoved * 100),
+      unit: '',
+      rateMetric: 'bedrockRemoved',
+      oneHourAmount: bedrockRate,
+      oneHourDeltaLabel:
+        bedrockRate < 1000
+          ? `+${Math.round(bedrockRate)}/h`
+          : `+${Math.round(bedrockRate / 1000)}k/h`,
+      readVal: (s) => nonNeg(s.bedrockRemoved),
+    },
   ];
 
   return rowsDef.map((def) => {
@@ -487,6 +522,8 @@ function getMetricMeta(metric: OptimizerMetricKey) {
       return { labelIt: 'Distanza', labelEn: 'Distance', unit: 'km', maxBound: 500_000 };
     case 'playTimeHours':
       return { labelIt: 'Playtime / AFK', labelEn: 'Playtime / AFK', unit: 'h', maxBound: 10_000 };
+    case 'bedrockRemoved':
+      return { labelIt: 'Bedrock Rotta', labelEn: 'Bedrock Removed', unit: '', maxBound: 5_000_000 };
   }
 }
 
@@ -540,7 +577,12 @@ export function solveSingleStatPath(
     };
   }
 
-  let hi = metric === 'playTimeHours' ? 10 : metric === 'distanceKm' ? 100 : 1000;
+  let hi =
+    metric === 'playTimeHours'
+      ? 10
+      : metric === 'distanceKm' || metric === 'bedrockRemoved'
+        ? 100
+        : 1000;
   let upperEval = evaluateWhatIf(
     entries,
     playerId,
@@ -638,6 +680,7 @@ export function solveAllSingleStatPaths(
     'mobKills',
     'distanceKm',
     'playTimeHours',
+    'bedrockRemoved',
   ];
 
   return metrics
@@ -711,6 +754,16 @@ export function buildSmartCombos(
         kind: 'playTimeHours',
         next: {
           ...deltasFast,
+          playTimeHours: Math.round((deltasFast.playTimeHours + stepHours) * 10) / 10,
+        },
+      },
+      {
+        kind: 'bedrockRemoved',
+        next: {
+          ...deltasFast,
+          bedrockRemoved:
+            deltasFast.bedrockRemoved +
+            Math.max(1, Math.round(rates.bedrockRemovedPerHour * stepHours)),
           playTimeHours: Math.round((deltasFast.playTimeHours + stepHours) * 10) / 10,
         },
       },
@@ -789,6 +842,13 @@ export function buildSmartCombos(
       {
         ...deltasBal,
         blocksMined: deltasBal.blocksMined + Math.round(rates.blocksMinedPerHour * stepHours),
+        playTimeHours: Math.round((deltasBal.playTimeHours + stepHours) * 10) / 10,
+      },
+      {
+        ...deltasBal,
+        bedrockRemoved:
+          deltasBal.bedrockRemoved +
+          Math.max(1, Math.round(rates.bedrockRemovedPerHour * stepHours)),
         playTimeHours: Math.round((deltasBal.playTimeHours + stepHours) * 10) / 10,
       },
     ];

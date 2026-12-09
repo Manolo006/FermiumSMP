@@ -14,6 +14,7 @@ export type GeneralMetricKey =
   | 'mobKills'
   | 'distanceKm'
   | 'survival'
+  | 'bedrockRemoved'
   | 'deaths'
   | 'carpetScore';
 
@@ -83,8 +84,8 @@ export const GENERAL_METRICS: GeneralMetricMeta[] = [
     key: 'overall',
     labelIt: 'Overall',
     labelEn: 'Overall',
-    shortDescIt: 'Indice ponderato su 6 categorie (Scavo, Tempo, Piazzati, Mob, Distanza, Sopravvivenza)',
-    shortDescEn: 'Weighted 6-metric score (Mining, Playtime, Placed, Mobs, Distance, Survival)',
+    shortDescIt: 'Indice ponderato su 7 categorie (Scavo, Tempo, Piazzati, Mob, Distanza, Sopravvivenza, Bedrock)',
+    shortDescEn: 'Weighted 7-metric score (Mining, Playtime, Placed, Mobs, Distance, Survival, Bedrock)',
     accentText: 'text-accent-cyan',
     barGradient: 'from-accent-cyan-deep via-accent-cyan to-accent-cyan-hover',
     badgeBg: 'bg-accent-cyan/15 border-accent-cyan/40 text-accent-cyan',
@@ -162,6 +163,18 @@ export const GENERAL_METRICS: GeneralMetricMeta[] = [
     badgeBg: 'bg-emerald-400/15 border-emerald-400/40 text-emerald-300',
     getValue: (e) => e.survivalRatio,
     formatValue: (v) => `${formatStatNumber(v, 1)} h/m`,
+  },
+  {
+    key: 'bedrockRemoved',
+    labelIt: 'Bedrock Rotta',
+    labelEn: 'Bedrock Removed',
+    shortDescIt: 'Totale blocchi di bedrock rimossi (scoreboard bedrock_removed)',
+    shortDescEn: 'Total bedrock blocks broken (bedrock_removed scoreboard)',
+    accentText: 'text-indigo-300',
+    barGradient: 'from-indigo-600 via-indigo-400 to-violet-300',
+    badgeBg: 'bg-indigo-400/15 border-indigo-400/40 text-indigo-300',
+    getValue: (e) => e.stats.bedrockRemoved ?? 0,
+    formatValue: (v) => formatStatNumber(v),
   },
   {
     key: 'deaths',

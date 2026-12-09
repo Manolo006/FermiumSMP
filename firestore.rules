@@ -148,7 +148,7 @@ rules_version = '2';
 // Collection: server_status
 // Document ID: 'player_stats' (strictly enforced single live player statistics document)
 // Fields (publicly readable, no PII):
-//   - players: list<map> (required, max 120 items; inspected entries: {name: 1..40 string, uuid?: <=36 string, playTimeHours: 0..1000000 number, blocksMined: 0..2000000000 number, blocksPlaced: 0..2000000000 number, deaths: 0..100000000 number, mobKills: 0..2000000000 number, distanceKm: 0..100000000 number, carpetScore: 0..2000000000 number, topBlocks: list<map> (required, max 30 items; {id: 1..80 string, label: 1..80 string, count: 0..2000000000 number}), topPlacedBlocks?: list<map> (optional, max 30 items; same entry schema), topKilledMobs?: list<map> (optional, max 30 items; same entry schema)})
+//   - players: list<map> (required, max 120 items; inspected entries: {name: 1..40 string, uuid?: <=36 string, playTimeHours: 0..1000000 number, blocksMined: 0..2000000000 number, blocksPlaced: 0..2000000000 number, deaths: 0..100000000 number, mobKills: 0..2000000000 number, distanceKm: 0..100000000 number, carpetScore: 0..2000000000 number, bedrockRemoved?: number (optional, 0..2000000000), topBlocks: list<map> (required, max 30 items; {id: 1..80 string, label: 1..80 string, count: 0..2000000000 number}), topPlacedBlocks?: list<map> (optional, max 30 items; same entry schema), topKilledMobs?: list<map> (optional, max 30 items; same entry schema)})
 //   - updatedAtMs: number (required, > 0)
 //   - updatedAt: timestamp (optional)
 //
@@ -406,6 +406,7 @@ service cloud.firestore {
         p.keys().hasOnly([
           'name', 'uuid', 'playTimeHours', 'blocksMined', 'blocksPlaced',
           'deaths', 'mobKills', 'distanceKm', 'carpetScore',
+          'bedrockRemoved',
           'topBlocks', 'topPlacedBlocks', 'topKilledMobs'
         ]) &&
         p.name is string && p.name.size() >= 1 && p.name.size() <= 40 &&
@@ -417,6 +418,7 @@ service cloud.firestore {
         p.mobKills is number && p.mobKills >= 0 && p.mobKills <= 2000000000 &&
         p.distanceKm is number && p.distanceKm >= 0 && p.distanceKm <= 100000000 &&
         p.carpetScore is number && p.carpetScore >= 0 && p.carpetScore <= 2000000000 &&
+        (!('bedrockRemoved' in p) || (p.bedrockRemoved is number && p.bedrockRemoved >= 0 && p.bedrockRemoved <= 2000000000)) &&
         isValidTopBlocksList(p.topBlocks) &&
         (!('topPlacedBlocks' in p) || (p.topPlacedBlocks is list && p.topPlacedBlocks.size() <= 30)) &&
         (!('topKilledMobs' in p) || (p.topKilledMobs is list && p.topKilledMobs.size() <= 30));

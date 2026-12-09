@@ -11,6 +11,7 @@ import {
   Crown,
   Footprints,
   Hammer,
+  Layers,
   Pickaxe,
   RotateCw,
   Skull,
@@ -370,6 +371,7 @@ export const MemberStatsModal: React.FC<MemberStatsModalProps> = ({
       { key: 'blocksPlaced', target: stats.blocksPlaced ?? 0 },
       { key: 'mobKills', target: stats.mobKills ?? 0 },
       { key: 'distanceKm', target: stats.distanceKm ?? 0, decimals: 1, suffix: ' km' },
+      { key: 'bedrockRemoved', target: stats.bedrockRemoved ?? 0 },
       { key: 'carpetPct', target: serverSharePct, suffix: '%' },
       { key: 'minedPct', target: mineSharePct, suffix: '%' },
       ...topBlocks.slice(0, 3).map((b, i) => ({
@@ -1019,9 +1021,12 @@ export const MemberStatsModal: React.FC<MemberStatsModalProps> = ({
               />
             </div>
 
-            <div data-hud-chrome className="w-full text-center z-10 pt-3 border-t border-white/[0.07]">
+            <div
+              data-hud-chrome
+              className="w-full z-10 pt-3 border-t border-white/[0.07] flex flex-col items-center gap-1.5"
+            >
               <div className="inline-flex items-center gap-1.5 text-xs font-mono text-text-secondary">
-                <Footprints className="w-3.5 h-3.5 text-accent-cyan" />
+                <Footprints className="w-3.5 h-3.5 text-accent-cyan shrink-0" />
                 <span>{isIt ? 'Distanza:' : 'Distance:'}</span>
                 <span
                   ref={(el) => {
@@ -1030,6 +1035,18 @@ export const MemberStatsModal: React.FC<MemberStatsModalProps> = ({
                   className="text-text-primary font-semibold tabular-nums"
                 >
                   {formatCompact(stats.distanceKm ?? 0, 1)} km
+                </span>
+              </div>
+              <div className="inline-flex items-center gap-1.5 text-xs font-mono text-text-secondary">
+                <Layers className="w-3.5 h-3.5 text-indigo-300 shrink-0" />
+                <span>{isIt ? 'Bedrock Rotta:' : 'Bedrock Removed:'}</span>
+                <span
+                  ref={(el) => {
+                    counterRefs.current.bedrockRemoved = el;
+                  }}
+                  className="text-text-primary font-semibold tabular-nums"
+                >
+                  {formatCompact(stats.bedrockRemoved ?? 0)}
                 </span>
               </div>
             </div>

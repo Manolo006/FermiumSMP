@@ -54,6 +54,7 @@ public final class FermiumStatusMod implements DedicatedServerModInitializer {
 	private volatile boolean firstStatsLogged = false;
 	private volatile String lastStatsHash = null;
 	private volatile Set<String> previousOnlineHumanUuids = Set.of();
+	private volatile Map<String, Long> cachedBedrockRemovedScores = Map.of();
 
 	@Override
 	public void onInitializeServer() {
@@ -88,6 +89,7 @@ public final class FermiumStatusMod implements DedicatedServerModInitializer {
 		firstStatsLogged = false;
 		lastStatsHash = null;
 		previousOnlineHumanUuids = Set.of();
+		cachedBedrockRemovedScores = readBedrockRemovedScores(server);
 		pendingDisconnectSync = null;
 		client = new FirebaseTelemetryClient(config, password, LOGGER);
 
@@ -280,33 +282,50 @@ public final class FermiumStatusMod implements DedicatedServerModInitializer {
 			pendingDisconnectSync.cancel(false);
 		}
 		pendingDisconnectSync = scheduler.schedule(
-			() -> syncPlayerStats(server, false, STATS_PUSH_TIMEOUT),
+			() -> syncPlayerStats(server, false, true, STATS_PUSH_TIMEOUT),
 			3L,
 			TimeUnit.SECONDS
 		);
 	}
 
 	private void syncPlayerStats(MinecraftServer server, boolean onServerThread, Duration timeout) {
+		syncPlayerStats(server, onServerThread, false, timeout);
+	}
+
+	private void syncPlayerStats(
+		MinecraftServer server,
+		boolean onServerThread,
+		boolean forceScoreboardRefresh,
+		Duration timeout
+	) {
 		if (!config.syncPlayerStats || client == null || !statsSyncInFlight.compareAndSet(false, true)) {
 			return;
 		}
 		try {
 			Map<String, String> liveOnlinePlayers = new ConcurrentHashMap<>();
 			boolean hasOnlineHumans = collectLiveHumans(server, liveOnlinePlayers);
+			boolean shouldQueryServerThread = hasOnlineHumans
+				|| forceScoreboardRefresh
+				|| !tickTracker.isLikelyPaused(System.currentTimeMillis());
 
 			if (onServerThread) {
 				flushOnlineHumanStats(server, liveOnlinePlayers);
-			} else if (hasOnlineHumans) {
-				// Avoid blocking on server.submit when server is empty/paused
+				cachedBedrockRemovedScores = readBedrockRemovedScores(server);
+			} else if (shouldQueryServerThread) {
+				// Avoid blocking on server.submit when server is empty and paused
 				try {
-					server.submit(() -> flushOnlineHumanStats(server, liveOnlinePlayers))
-						.get(2L, TimeUnit.SECONDS);
+					server.submit(() -> {
+						if (hasOnlineHumans) {
+							flushOnlineHumanStats(server, liveOnlinePlayers);
+						}
+						cachedBedrockRemovedScores = readBedrockRemovedScores(server);
+					}).get(2L, TimeUnit.SECONDS);
 				} catch (TimeoutException | InterruptedException e) {
 					if (e instanceof InterruptedException) {
 						Thread.currentThread().interrupt();
 					}
 				} catch (Exception ignored) {
-					// Proceed using on-disk stats files
+					// Proceed using on-disk stats files and cached scoreboard scores
 				}
 			}
 
@@ -315,7 +334,8 @@ public final class FermiumStatusMod implements DedicatedServerModInitializer {
 			List<PlayerStatsModel.PlayerStatsEntry> entries = statsScanner.scan(
 				statsDir,
 				serverDir,
-				liveOnlinePlayers
+				liveOnlinePlayers,
+				cachedBedrockRemovedScores
 			);
 			if (entries.isEmpty()) {
 				return;
@@ -373,6 +393,20 @@ public final class FermiumStatusMod implements DedicatedServerModInitializer {
 				}
 				player.getStats().save();
 			}
+		}
+	}
+
+	private static Map<String, Long> readBedrockRemovedScores(MinecraftServer server) {
+		if (server == null) {
+			return Map.of();
+		}
+		try {
+			return ScoreboardStatsReader.readObjectiveScores(
+				server.getScoreboard(),
+				ScoreboardStatsReader.BEDROCK_REMOVED_OBJECTIVE
+			);
+		} catch (Exception ignored) {
+			return Map.of();
 		}
 	}
 

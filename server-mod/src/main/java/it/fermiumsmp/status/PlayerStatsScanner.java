@@ -52,6 +52,15 @@ public final class PlayerStatsScanner {
 		Path serverDir,
 		Map<String, String> liveOnlinePlayers
 	) {
+		return scan(statsDir, serverDir, liveOnlinePlayers, Map.of());
+	}
+
+	public List<PlayerStatsModel.PlayerStatsEntry> scan(
+		Path statsDir,
+		Path serverDir,
+		Map<String, String> liveOnlinePlayers,
+		Map<String, Long> bedrockRemovedByName
+	) {
 		if (statsDir == null || !Files.isDirectory(statsDir)) {
 			return List.of();
 		}
@@ -109,7 +118,8 @@ public final class PlayerStatsScanner {
 					continue;
 				}
 
-				entries.add(PlayerStatsParser.parse(playerName, uuid, rawStats));
+				long bedrockRemoved = ScoreboardStatsReader.lookupScore(bedrockRemovedByName, playerName);
+				entries.add(PlayerStatsParser.parse(playerName, uuid, rawStats, bedrockRemoved));
 			}
 		} catch (IOException ignored) {
 			return List.of();

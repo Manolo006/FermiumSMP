@@ -10,6 +10,7 @@ export const defaultMemberStats: MemberStats[] = [
     mobKills: 48210,
     distanceKm: 1940.5,
     carpetScore: 3463520,
+    bedrockRemoved: 0,
     topBlocks: [
       { id: 'deepslate', label: 'Deepslate', count: 1420300 },
       { id: 'stone', label: 'Stone', count: 690450 },
@@ -25,6 +26,7 @@ export const defaultMemberStats: MemberStats[] = [
     mobKills: 53420,
     distanceKm: 1812.3,
     carpetScore: 3205060,
+    bedrockRemoved: 0,
     topBlocks: [
       { id: 'deepslate', label: 'Deepslate', count: 1185200 },
       { id: 'netherrack', label: 'Netherrack', count: 642100 },
@@ -40,6 +42,7 @@ export const defaultMemberStats: MemberStats[] = [
     mobKills: 31900,
     distanceKm: 1428.0,
     carpetScore: 2431010,
+    bedrockRemoved: 0,
     topBlocks: [
       { id: 'stone', label: 'Stone', count: 812400 },
       { id: 'deepslate', label: 'Deepslate', count: 694100 },
@@ -55,6 +58,7 @@ export const defaultMemberStats: MemberStats[] = [
     mobKills: 39450,
     distanceKm: 1684.7,
     carpetScore: 2993250,
+    bedrockRemoved: 0,
     topBlocks: [
       { id: 'deepslate', label: 'Deepslate', count: 1290400 },
       { id: 'stone', label: 'Stone', count: 615800 },
@@ -70,6 +74,7 @@ export const defaultMemberStats: MemberStats[] = [
     mobKills: 28140,
     distanceKm: 1310.4,
     carpetScore: 2207020,
+    bedrockRemoved: 0,
     topBlocks: [
       { id: 'stone', label: 'Stone', count: 745900 },
       { id: 'deepslate', label: 'Deepslate', count: 589300 },
@@ -85,6 +90,7 @@ export const defaultMemberStats: MemberStats[] = [
     mobKills: 34820,
     distanceKm: 1195.8,
     carpetScore: 2021350,
+    bedrockRemoved: 0,
     topBlocks: [
       { id: 'deepslate', label: 'Deepslate', count: 792300 },
       { id: 'netherrack', label: 'Netherrack', count: 418900 },
@@ -100,6 +106,7 @@ export const defaultMemberStats: MemberStats[] = [
     mobKills: 24910,
     distanceKm: 1086.2,
     carpetScore: 1741000,
+    bedrockRemoved: 0,
     topBlocks: [
       { id: 'stone', label: 'Stone', count: 614200 },
       { id: 'deepslate', label: 'Deepslate', count: 442800 },
@@ -115,6 +122,7 @@ export const defaultMemberStats: MemberStats[] = [
     mobKills: 22480,
     distanceKm: 1024.9,
     carpetScore: 1673500,
+    bedrockRemoved: 0,
     topBlocks: [
       { id: 'deepslate', label: 'Deepslate', count: 598400 },
       { id: 'stone', label: 'Stone', count: 412600 },
@@ -133,6 +141,7 @@ export function buildFallbackStatsForName(name: string): MemberStats {
     mobKills: 15000,
     distanceKm: 640.0,
     carpetScore: 960000,
+    bedrockRemoved: 0,
     topBlocks: [
       { id: 'deepslate', label: 'Deepslate', count: 340000 },
       { id: 'stone', label: 'Stone', count: 250000 },
@@ -155,12 +164,13 @@ export interface OverallRankingsResult {
 }
 
 export const OVERALL_SCORE_WEIGHTS = {
-  blocksMined: 0.24,
-  playTimeHours: 0.24,
-  blocksPlaced: 0.2,
-  distanceKm: 0.12,
-  mobKills: 0.12,
+  blocksMined: 0.22,
+  playTimeHours: 0.22,
+  blocksPlaced: 0.18,
+  distanceKm: 0.11,
+  mobKills: 0.11,
   survival: 0.08,
+  bedrockRemoved: 0.08,
 } as const;
 
 function nonNegative(value: number | undefined): number {
@@ -172,7 +182,7 @@ function sqrtNorm(value: number, maxValue: number): number {
 }
 
 /**
- * Computes a weighted overall leaderboard across all 6 member metrics using
+ * Computes a weighted overall leaderboard across all 7 member metrics using
  * square-root normalization so single-stat outliers do not flatten other rankings.
  */
 export function computeMemberOverallRankings(
@@ -193,6 +203,7 @@ export function computeMemberOverallRankings(
   let maxDistance = 0;
   let maxMobKills = 0;
   let maxSurvival = 0;
+  let maxBedrockRemoved = 0;
   let maxCarpetScore = 1;
   let maxBlocksMined = 1;
 
@@ -203,6 +214,7 @@ export function computeMemberOverallRankings(
     const distanceKm = nonNegative(stats.distanceKm);
     const mobKills = nonNegative(stats.mobKills);
     const deaths = nonNegative(stats.deaths);
+    const bedrockRemoved = nonNegative(stats.bedrockRemoved);
     const carpetScore = nonNegative(stats.carpetScore);
     const survival = playTimeHours / (deaths + 1);
 
@@ -212,6 +224,7 @@ export function computeMemberOverallRankings(
     if (distanceKm > maxDistance) maxDistance = distanceKm;
     if (mobKills > maxMobKills) maxMobKills = mobKills;
     if (survival > maxSurvival) maxSurvival = survival;
+    if (bedrockRemoved > maxBedrockRemoved) maxBedrockRemoved = bedrockRemoved;
     if (carpetScore > maxCarpetScore) maxCarpetScore = carpetScore;
     if (blocksMined > maxBlocksMined) maxBlocksMined = blocksMined;
 
@@ -222,6 +235,7 @@ export function computeMemberOverallRankings(
       playTimeHours,
       distanceKm,
       mobKills,
+      bedrockRemoved,
       carpetScore,
       survival,
     };
@@ -235,7 +249,9 @@ export function computeMemberOverallRankings(
         OVERALL_SCORE_WEIGHTS.blocksPlaced * sqrtNorm(item.blocksPlaced, maxPlaced) +
         OVERALL_SCORE_WEIGHTS.distanceKm * sqrtNorm(item.distanceKm, maxDistance) +
         OVERALL_SCORE_WEIGHTS.mobKills * sqrtNorm(item.mobKills, maxMobKills) +
-        OVERALL_SCORE_WEIGHTS.survival * sqrtNorm(item.survival, maxSurvival);
+        OVERALL_SCORE_WEIGHTS.survival * sqrtNorm(item.survival, maxSurvival) +
+        OVERALL_SCORE_WEIGHTS.bedrockRemoved *
+          sqrtNorm(item.bedrockRemoved, maxBedrockRemoved);
 
       return {
         ...item,

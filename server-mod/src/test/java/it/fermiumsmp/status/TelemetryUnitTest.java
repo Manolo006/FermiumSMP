@@ -4,6 +4,11 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.scores.Objective;
+import net.minecraft.world.scores.ScoreHolder;
+import net.minecraft.world.scores.Scoreboard;
+import net.minecraft.world.scores.criteria.ObjectiveCriteria;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -70,6 +75,65 @@ class TelemetryUnitTest {
 		TickTracker.TickMetrics paused = tracker.compute(lagging, 10_000L, false);
 		assertEquals(20.0, paused.tps());
 		assertEquals(0.0, paused.mspt());
+	}
+
+	@Test
+	void tickTrackerIsLikelyPausedTracksFiveSecondThreshold() {
+		TickTracker tracker = new TickTracker();
+		assertFalse(tracker.isLikelyPaused(10_000L));
+
+		tracker.onTickEnd(1_000L);
+		assertFalse(tracker.isLikelyPaused(1_000L));
+		assertFalse(tracker.isLikelyPaused(5_999L));
+		assertTrue(tracker.isLikelyPaused(6_000L));
+		assertTrue(tracker.isLikelyPaused(20_000L));
+	}
+
+	@Test
+	void scoreboardStatsReaderHandlesRealObjectiveFilteringClampingAndLookups() {
+		Scoreboard scoreboard = new Scoreboard();
+		assertEquals(Map.of(), ScoreboardStatsReader.readObjectiveScores(scoreboard, ScoreboardStatsReader.BEDROCK_REMOVED_OBJECTIVE));
+		assertEquals(Map.of(), ScoreboardStatsReader.readObjectiveScores(null, ScoreboardStatsReader.BEDROCK_REMOVED_OBJECTIVE));
+		assertEquals(Map.of(), ScoreboardStatsReader.readObjectiveScores(scoreboard, " "));
+
+		Objective objective = scoreboard.addObjective(
+			ScoreboardStatsReader.BEDROCK_REMOVED_OBJECTIVE,
+			ObjectiveCriteria.DUMMY,
+			Component.literal("Bedrock Removed"),
+			ObjectiveCriteria.RenderType.INTEGER,
+			false,
+			null
+		);
+
+		scoreboard.getOrCreatePlayerScore(ScoreHolder.forNameOnly("Manolo006"), objective).set(19);
+		scoreboard.getOrCreatePlayerScore(ScoreHolder.forNameOnly(" Manolo006 "), objective).set(42);
+		scoreboard.getOrCreatePlayerScore(ScoreHolder.forNameOnly("jenktland3"), objective).set(-7);
+		scoreboard.getOrCreatePlayerScore(ScoreHolder.forNameOnly("#total"), objective).set(999);
+		scoreboard.getOrCreatePlayerScore(ScoreHolder.WILDCARD, objective).set(888);
+		scoreboard.getOrCreatePlayerScore(ScoreHolder.forNameOnly("   "), objective).set(555);
+		scoreboard.getOrCreatePlayerScore(ScoreHolder.forNameOnly("CasePlayer"), objective).set(15);
+		scoreboard.getOrCreatePlayerScore(ScoreHolder.forNameOnly("caseplayer"), objective).set(27);
+
+		Map<String, Long> scores = ScoreboardStatsReader.readObjectiveScores(
+			scoreboard,
+			ScoreboardStatsReader.BEDROCK_REMOVED_OBJECTIVE
+		);
+
+		assertEquals(42L, scores.get("Manolo006"));
+		assertEquals(0L, scores.get("jenktland3"));
+		assertFalse(scores.containsKey("#total"));
+		assertFalse(scores.containsKey("*"));
+		assertFalse(scores.containsKey(""));
+
+		assertEquals(42L, ScoreboardStatsReader.lookupScore(scores, "Manolo006"));
+		assertEquals(42L, ScoreboardStatsReader.lookupScore(scores, " Manolo006 "));
+		assertEquals(42L, ScoreboardStatsReader.lookupScore(scores, "manolo006"));
+		assertEquals(27L, ScoreboardStatsReader.lookupScore(scores, "CASEPLAYER"));
+		assertEquals(15L, ScoreboardStatsReader.lookupScore(scores, "CasePlayer"));
+		assertEquals(0L, ScoreboardStatsReader.lookupScore(scores, "MissingPlayer"));
+		assertEquals(0L, ScoreboardStatsReader.lookupScore(scores, " "));
+		assertEquals(0L, ScoreboardStatsReader.lookupScore(Map.of(), "Manolo006"));
+		assertEquals(0L, ScoreboardStatsReader.lookupScore(null, "Manolo006"));
 	}
 
 	@Test
@@ -190,7 +254,24 @@ class TelemetryUnitTest {
 		assertEquals(4150L, entry.blocksMined());
 		assertEquals(1000L, entry.blocksPlaced());
 		assertEquals(5150L, entry.carpetScore());
+		assertEquals(0L, entry.bedrockRemoved());
 		assertEquals(3L, entry.deaths());
+
+		PlayerStatsModel.PlayerStatsEntry withBedrock = PlayerStatsParser.parse(
+			"Manolo006",
+			"01c530a3-5f97-448f-a25d-5cdd01c65715",
+			parsedJson,
+			42L
+		);
+		assertEquals(42L, withBedrock.bedrockRemoved());
+
+		PlayerStatsModel.PlayerStatsEntry clampedNegative = PlayerStatsParser.parse(
+			"Manolo006",
+			"01c530a3-5f97-448f-a25d-5cdd01c65715",
+			parsedJson,
+			-12L
+		);
+		assertEquals(0L, clampedNegative.bedrockRemoved());
 		assertEquals(420L, entry.mobKills());
 		assertEquals(2.0, entry.distanceKm());
 		assertEquals(4, entry.topBlocks().size());
@@ -275,8 +356,28 @@ class TelemetryUnitTest {
 		assertEquals(2, results.size());
 		assertEquals("jenktland3", results.get(0).name());
 		assertEquals(600L, results.get(0).carpetScore());
+		assertEquals(0L, results.get(0).bedrockRemoved());
 		assertEquals("Manolo006", results.get(1).name());
 		assertEquals(150L, results.get(1).carpetScore());
+		assertEquals(0L, results.get(1).bedrockRemoved());
+
+		Map<String, Long> bedrockScores = Map.of(
+			"Manolo006", 42L,
+			"bot_raid", 9001L,
+			"#total", 9043L
+		);
+		List<PlayerStatsModel.PlayerStatsEntry> withBedrockResults = scanner.scan(
+			statsDir,
+			dir,
+			Map.of(),
+			bedrockScores
+		);
+
+		assertEquals(2, withBedrockResults.size());
+		assertEquals("jenktland3", withBedrockResults.get(0).name());
+		assertEquals(0L, withBedrockResults.get(0).bedrockRemoved());
+		assertEquals("Manolo006", withBedrockResults.get(1).name());
+		assertEquals(42L, withBedrockResults.get(1).bedrockRemoved());
 	}
 
 	@Test
@@ -293,6 +394,7 @@ class TelemetryUnitTest {
 		List<PlayerStatsModel.PlayerStatsEntry> manyPlayers = new ArrayList<>();
 		for (int i = 0; i < 140; i++) {
 			long carpet = i == 0 ? 3_500_000_000L : 1200 + i;
+			long bedrock = i == 0 ? 3_500_000_000L : (i == 1 ? -15L : i * 10L);
 			manyPlayers.add(new PlayerStatsModel.PlayerStatsEntry(
 				"LongPlayer_" + i + "_" + "z".repeat(45),
 				"01c530a35f97448fa25d5cdd01c65715-overflow",
@@ -303,6 +405,7 @@ class TelemetryUnitTest {
 				50,
 				19.87,
 				carpet,
+				bedrock,
 				manyBlocks,
 				manyPlaced,
 				manyMobs
@@ -326,7 +429,7 @@ class TelemetryUnitTest {
 		JsonObject p0 = pArr.get(0).getAsJsonObject().getAsJsonObject("mapValue").getAsJsonObject("fields");
 		Set<String> allowedEntryKeys = Set.of(
 			"name", "uuid", "playTimeHours", "blocksMined", "blocksPlaced",
-			"deaths", "mobKills", "distanceKm", "carpetScore",
+			"deaths", "mobKills", "distanceKm", "carpetScore", "bedrockRemoved",
 			"topBlocks", "topPlacedBlocks", "topKilledMobs"
 		);
 		assertEquals(allowedEntryKeys, p0.keySet());
@@ -342,6 +445,19 @@ class TelemetryUnitTest {
 		assertTrue(
 			Long.parseLong(p0.getAsJsonObject("carpetScore").get("integerValue").getAsString()) <= 2_000_000_000L
 		);
+		assertTrue(p0.getAsJsonObject("bedrockRemoved").has("integerValue"));
+		assertEquals("2000000000", p0.getAsJsonObject("bedrockRemoved").get("integerValue").getAsString());
+
+		JsonObject p1 = pArr.get(1).getAsJsonObject().getAsJsonObject("mapValue").getAsJsonObject("fields");
+		assertEquals("0", p1.getAsJsonObject("bedrockRemoved").get("integerValue").getAsString());
+
+		String hashBefore = FirestorePayloadBuilder.toPlayersCanonicalJson(List.of(
+			new PlayerStatsModel.PlayerStatsEntry("Manolo006", "01c530a35f97448fa25d5cdd01c65715", 1.0, 10, 5, 0, 1, 0.5, 15, 42, List.of(), List.of(), List.of())
+		));
+		String hashAfter = FirestorePayloadBuilder.toPlayersCanonicalJson(List.of(
+			new PlayerStatsModel.PlayerStatsEntry("Manolo006", "01c530a35f97448fa25d5cdd01c65715", 1.0, 10, 5, 0, 1, 0.5, 15, 43, List.of(), List.of(), List.of())
+		));
+		assertNotEquals(hashBefore, hashAfter);
 
 		for (int playerIdx : List.of(0, 29)) {
 			JsonObject pFields = pArr.get(playerIdx).getAsJsonObject().getAsJsonObject("mapValue").getAsJsonObject("fields");

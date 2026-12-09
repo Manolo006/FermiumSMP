@@ -26,6 +26,7 @@ export interface MemberStats {
   mobKills: number;
   distanceKm: number;
   carpetScore: number;
+  bedrockRemoved?: number;
   topBlocks: MemberStatTopBlock[];
   topPlacedBlocks?: MemberStatTopBlock[];
   topKilledMobs?: MemberStatBreakdownItem[];

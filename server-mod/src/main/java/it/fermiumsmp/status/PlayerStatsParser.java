@@ -145,6 +145,15 @@ public final class PlayerStatsParser {
 	}
 
 	public static PlayerStatsModel.PlayerStatsEntry parse(String name, String uuid, JsonObject rawStats) {
+		return parse(name, uuid, rawStats, 0L);
+	}
+
+	public static PlayerStatsModel.PlayerStatsEntry parse(
+		String name,
+		String uuid,
+		JsonObject rawStats,
+		long bedrockRemoved
+	) {
 		JsonObject rootStats = getObjectOrNull(rawStats, "stats");
 		JsonObject custom = getObjectOrNull(rootStats, "minecraft:custom");
 		JsonObject mined = getObjectOrNull(rootStats, "minecraft:mined");
@@ -198,6 +207,7 @@ public final class PlayerStatsParser {
 			mobKills,
 			distanceKm,
 			blocksMined + blocksPlaced,
+			Math.max(0L, bedrockRemoved),
 			topBlocks,
 			topPlacedBlocks,
 			topKilledMobs

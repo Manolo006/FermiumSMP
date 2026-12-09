@@ -273,6 +273,7 @@ export function parsePlayerStatsJson({ name, uuid, rawStats }) {
     mobKills,
     distanceKm,
     carpetScore: blocksMined + blocksPlaced,
+    bedrockRemoved: 0,
     topBlocks,
     topPlacedBlocks,
     topKilledMobs,

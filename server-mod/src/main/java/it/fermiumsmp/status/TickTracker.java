@@ -51,6 +51,10 @@ public final class TickTracker {
 		lastTickEpochMs = nowEpochMs;
 	}
 
+	public synchronized boolean isLikelyPaused(long nowEpochMs) {
+		return lastTickEpochMs > 0L && (nowEpochMs - lastTickEpochMs) >= PAUSED_THRESHOLD_MS;
+	}
+
 	public synchronized TickMetrics compute(long[] mcTickTimesNanos, long nowEpochMs, boolean hasAnyPlayers) {
 		if (!hasAnyPlayers && lastTickEpochMs > 0L && (nowEpochMs - lastTickEpochMs) >= PAUSED_THRESHOLD_MS) {
 			return new TickMetrics(20.0, 0.0, 0.0, 0.0);

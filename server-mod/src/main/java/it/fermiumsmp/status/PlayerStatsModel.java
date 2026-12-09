@@ -23,9 +23,40 @@ public final class PlayerStatsModel {
 		long mobKills,
 		double distanceKm,
 		long carpetScore,
+		long bedrockRemoved,
 		List<TopBlock> topBlocks,
 		List<TopBlock> topPlacedBlocks,
 		List<TopBlock> topKilledMobs
 	) {
+		public PlayerStatsEntry(
+			String name,
+			String uuid,
+			double playTimeHours,
+			long blocksMined,
+			long blocksPlaced,
+			long deaths,
+			long mobKills,
+			double distanceKm,
+			long carpetScore,
+			List<TopBlock> topBlocks,
+			List<TopBlock> topPlacedBlocks,
+			List<TopBlock> topKilledMobs
+		) {
+			this(
+				name,
+				uuid,
+				playTimeHours,
+				blocksMined,
+				blocksPlaced,
+				deaths,
+				mobKills,
+				distanceKm,
+				carpetScore,
+				0L,
+				topBlocks,
+				topPlacedBlocks,
+				topKilledMobs
+			);
+		}
 	}
 }

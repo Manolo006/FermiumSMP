@@ -37,7 +37,7 @@ function normalizeBreakdownEntries(
   return items;
 }
 
-function normalizeMemberStatsEntry(raw: unknown): MemberStats | null {
+export function normalizeMemberStatsEntry(raw: unknown): MemberStats | null {
   if (!raw || typeof raw !== 'object') return null;
   const obj = raw as Record<string, unknown>;
   if (typeof obj.name !== 'string' || !obj.name.trim()) return null;
@@ -54,6 +54,7 @@ function normalizeMemberStatsEntry(raw: unknown): MemberStats | null {
     mobKills: Math.round(toFiniteNumber(obj.mobKills)),
     distanceKm: toFiniteNumber(obj.distanceKm),
     carpetScore: Math.round(toFiniteNumber(obj.carpetScore)),
+    bedrockRemoved: Math.round(toFiniteNumber(obj.bedrockRemoved)),
     topBlocks,
     ...(Array.isArray(obj.topPlacedBlocks)
       ? {

@@ -157,6 +157,7 @@ public final class FirestorePayloadBuilder {
 			pFields.add("mobKills", intField(clampLong(entry.mobKills(), 0L, 2_000_000_000L)));
 			pFields.add("distanceKm", doubleField(round1(clampDouble(entry.distanceKm(), 0.0, 100_000_000.0))));
 			pFields.add("carpetScore", intField(clampLong(entry.carpetScore(), 0L, 2_000_000_000L)));
+			pFields.add("bedrockRemoved", intField(clampLong(entry.bedrockRemoved(), 0L, 2_000_000_000L)));
 			int maxTopItems = values.size() < PRIMARY_PLAYER_TIER_LIMIT
 				? MAX_TOP_BLOCKS_PRIMARY
 				: MAX_TOP_BLOCKS_SECONDARY;
