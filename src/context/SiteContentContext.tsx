@@ -6,6 +6,7 @@ import {
   onSnapshot,
   serverTimestamp,
   setDoc,
+  writeBatch,
 } from 'firebase/firestore';
 import type {
   GallerySlot,
@@ -18,6 +19,8 @@ import { membersList as defaultMembers, sortMembersByRole } from '../data/member
 import { projectSlots as defaultProjects } from '../data/projects';
 import { gallerySlots as defaultGallery } from '../data/gallery';
 import { defaultTimelineEvents, sortTimelineEvents } from '../data/timeline';
+import { DEFAULT_GALLERY_ASPECT_CLASS } from '../data/gallery';
+import { reorderSlotItems, sortSlotsByPosition } from '../utils/slotOrdering';
 import { getFirebaseServices } from '../config/firebase';
 import { useAdminAuth } from './AdminAuthContext';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -50,7 +53,12 @@ export interface ManagedSchematicItem {
   createdAt?: number;
 }
 
-type OverlayEntry<T> = T & { id: string; deleted?: boolean };
+type OverlayEntry<T> = T & {
+  id: string;
+  deleted?: boolean;
+  createdAt?: unknown;
+  createdBy?: unknown;
+};
 
 interface CmsOverlayState {
   members: Record<string, OverlayEntry<Member>>;
@@ -177,10 +185,23 @@ interface SiteContentContextType {
   updateMemberRole: (id: string, roleGroup: MemberRoleGroup) => Promise<void>;
   deleteMember: (id: string) => Promise<void>;
   saveProject: (
-    input: Omit<ProjectSlot, 'slotNumber'> & { slotNumber?: number }
+    input: Omit<ProjectSlot, 'slotNumber'> & { slotNumber?: number; order?: number }
   ) => Promise<void>;
+  moveProject: (id: string, targetPosition: number) => Promise<void>;
   deleteProject: (id: string) => Promise<void>;
-  addGalleryPhoto: (input: { imageUrl: string; aspectClass: string }) => Promise<void>;
+  saveGalleryPhoto: (input: {
+    id?: string;
+    imageUrl: string;
+    aspectClass: string;
+    slotNumber?: number;
+    order?: number;
+  }) => Promise<void>;
+  addGalleryPhoto: (input: {
+    imageUrl: string;
+    aspectClass: string;
+    slotNumber?: number;
+  }) => Promise<void>;
+  moveGalleryPhoto: (id: string, targetPosition: number) => Promise<void>;
   deleteGalleryPhoto: (id: string) => Promise<void>;
   addVideo: (url: string) => Promise<void>;
   deleteVideo: (id: string) => Promise<void>;
@@ -355,12 +376,12 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
   );
 
   const projects = useMemo(
-    () => mergeStaticAndOverlay(defaultProjects, overlay.projects),
+    () => sortSlotsByPosition(mergeStaticAndOverlay(defaultProjects, overlay.projects)),
     [overlay.projects]
   );
 
   const gallery = useMemo(
-    () => mergeStaticAndOverlay(defaultGallery, overlay.gallery),
+    () => sortSlotsByPosition(mergeStaticAndOverlay(defaultGallery, overlay.gallery)),
     [overlay.gallery]
   );
 
@@ -459,8 +480,57 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
   );
 
   // --- CRUD PROGETTI ---
+  const commitProjectsOrder = useCallback(
+    async (
+      db: Awaited<ReturnType<typeof requireAuthorizedFirestore>>,
+      orderedList: ProjectSlot[],
+      forceWriteId?: string
+    ) => {
+      const currentById = new Map(projects.map((p) => [p.id, p]));
+      const batch = writeBatch(db);
+      let writeCount = 0;
+
+      for (const item of orderedList) {
+        const prev = currentById.get(item.id);
+        const posChanged =
+          !prev || prev.slotNumber !== item.slotNumber || prev.order !== item.order;
+        if (item.id === forceWriteId || posChanged) {
+          const existingOverlay = overlay.projects[item.id];
+          const payload: Record<string, unknown> = {
+            id: item.id,
+            slotNumber: item.slotNumber,
+            order: item.order ?? item.slotNumber,
+            category: item.category,
+            coverImage: item.coverImage || '',
+            titleIt: item.titleIt.trim(),
+            titleEn: item.titleEn.trim(),
+            descIt: item.descIt.trim(),
+            descEn: item.descEn.trim(),
+            deleted: false,
+            updatedAt: serverTimestamp(),
+          };
+          if (existingOverlay?.createdAt !== undefined) {
+            payload.createdAt = existingOverlay.createdAt;
+          }
+          if (existingOverlay?.createdBy !== undefined) {
+            payload.createdBy = existingOverlay.createdBy;
+          }
+          batch.set(doc(db, 'cms_projects', item.id), payload);
+          writeCount++;
+        }
+      }
+
+      if (writeCount > 0) {
+        await batch.commit();
+      }
+    },
+    [overlay.projects, projects]
+  );
+
   const saveProject = useCallback(
-    async (input: Omit<ProjectSlot, 'slotNumber'> & { slotNumber?: number }) => {
+    async (
+      input: Omit<ProjectSlot, 'slotNumber'> & { slotNumber?: number; order?: number }
+    ) => {
       const db = await requireAuthorizedFirestore();
       if (
         !input.titleIt.trim() ||
@@ -475,25 +545,33 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
         );
       }
       const docId = input.id?.trim() || makeSlugId('proj', input.titleEn || input.titleIt);
-      const slotNumber =
-        input.slotNumber ??
-        (projects.reduce((acc, p) => Math.max(acc, p.slotNumber || 0), 0) + 1);
-
-      const payload: Record<string, unknown> = {
+      const nextItem: ProjectSlot = {
         id: docId,
-        slotNumber,
+        slotNumber: input.slotNumber ?? projects.length + 1,
+        order: input.order ?? input.slotNumber,
         category: input.category,
         coverImage: input.coverImage || '',
         titleIt: input.titleIt.trim(),
         titleEn: input.titleEn.trim(),
         descIt: input.descIt.trim(),
         descEn: input.descEn.trim(),
-        deleted: false,
-        updatedAt: serverTimestamp(),
       };
-      await setDoc(doc(db, 'cms_projects', docId), payload);
+      const desiredPos = input.order ?? input.slotNumber;
+      const reordered = reorderSlotItems(projects, nextItem, desiredPos);
+      await commitProjectsOrder(db, reordered, docId);
     },
-    [isIt, projects, requireAuthorizedFirestore]
+    [commitProjectsOrder, isIt, projects, requireAuthorizedFirestore]
+  );
+
+  const moveProject = useCallback(
+    async (id: string, targetPosition: number) => {
+      const db = await requireAuthorizedFirestore();
+      const target = projects.find((p) => p.id === id);
+      if (!target) return;
+      const reordered = reorderSlotItems(projects, target, targetPosition);
+      await commitProjectsOrder(db, reordered);
+    },
+    [commitProjectsOrder, projects, requireAuthorizedFirestore]
   );
 
   const deleteProject = useCallback(
@@ -513,24 +591,93 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
   );
 
   // --- CRUD GALLERIA ---
-  const addGalleryPhoto = useCallback(
-    async (input: { imageUrl: string; aspectClass: string }) => {
+  const commitGalleryOrder = useCallback(
+    async (
+      db: Awaited<ReturnType<typeof requireAuthorizedFirestore>>,
+      orderedList: GallerySlot[],
+      forceWriteId?: string
+    ) => {
+      const currentById = new Map(gallery.map((g) => [g.id, g]));
+      const batch = writeBatch(db);
+      let writeCount = 0;
+
+      for (const item of orderedList) {
+        const prev = currentById.get(item.id);
+        const posChanged =
+          !prev || prev.slotNumber !== item.slotNumber || prev.order !== item.order;
+        if (item.id === forceWriteId || posChanged) {
+          if (!item.imageUrl?.trim()) continue;
+          const existingOverlay = overlay.gallery[item.id];
+          const payload: Record<string, unknown> = {
+            id: item.id,
+            slotNumber: item.slotNumber,
+            order: item.order ?? item.slotNumber,
+            aspectClass: (item.aspectClass || DEFAULT_GALLERY_ASPECT_CLASS).slice(0, 100),
+            imageUrl: item.imageUrl.trim(),
+            deleted: false,
+            updatedAt: serverTimestamp(),
+          };
+          if (existingOverlay?.createdAt !== undefined) {
+            payload.createdAt = existingOverlay.createdAt;
+          }
+          if (existingOverlay?.createdBy !== undefined) {
+            payload.createdBy = existingOverlay.createdBy;
+          }
+          batch.set(doc(db, 'cms_gallery', item.id), payload);
+          writeCount++;
+        }
+      }
+
+      if (writeCount > 0) {
+        await batch.commit();
+      }
+    },
+    [gallery, overlay.gallery]
+  );
+
+  const saveGalleryPhoto = useCallback(
+    async (input: {
+      id?: string;
+      imageUrl: string;
+      aspectClass: string;
+      slotNumber?: number;
+      order?: number;
+    }) => {
       const db = await requireAuthorizedFirestore();
       if (!input.imageUrl.trim()) {
         throw new Error(isIt ? 'Carica una foto prima di salvare.' : 'Upload a photo first.');
       }
-      const docId = makeSlugId('gal', 'photo');
-      const slotNumber = gallery.reduce((acc, g) => Math.max(acc, g.slotNumber || 0), 0) + 1;
-      await setDoc(doc(db, 'cms_gallery', docId), {
+      const docId = input.id?.trim() || makeSlugId('gal', 'photo');
+      const nextItem: GallerySlot = {
         id: docId,
-        slotNumber,
-        aspectClass: input.aspectClass || 'lg:col-span-4 aspect-[4/3]',
+        slotNumber: input.slotNumber ?? gallery.length + 1,
+        order: input.order ?? input.slotNumber,
+        aspectClass: input.aspectClass || DEFAULT_GALLERY_ASPECT_CLASS,
         imageUrl: input.imageUrl.trim(),
-        deleted: false,
-        updatedAt: serverTimestamp(),
-      });
+      };
+      const desiredPos = input.order ?? input.slotNumber;
+      const reordered = reorderSlotItems(gallery, nextItem, desiredPos);
+      await commitGalleryOrder(db, reordered, docId);
     },
-    [gallery, isIt, requireAuthorizedFirestore]
+    [commitGalleryOrder, gallery, isIt, requireAuthorizedFirestore]
+  );
+
+  const addGalleryPhoto = useCallback(
+    async (input: { imageUrl: string; aspectClass: string; slotNumber?: number }) => {
+      await saveGalleryPhoto(input);
+    },
+    [saveGalleryPhoto]
+  );
+
+  const moveGalleryPhoto = useCallback(
+    async (id: string, targetPosition: number) => {
+      const db = await requireAuthorizedFirestore();
+      const target = gallery.find((g) => g.id === id);
+      if (!target) return;
+      const reordered = reorderSlotItems(gallery, target, targetPosition);
+      await commitGalleryOrder(db, reordered);
+    },
+    [commitGalleryOrder, gallery, requireAuthorizedFirestore]
   );
 
   const deleteGalleryPhoto = useCallback(
@@ -699,8 +846,11 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
         updateMemberRole,
         deleteMember,
         saveProject,
+        moveProject,
         deleteProject,
+        saveGalleryPhoto,
         addGalleryPhoto,
+        moveGalleryPhoto,
         deleteGalleryPhoto,
         addVideo,
         deleteVideo,

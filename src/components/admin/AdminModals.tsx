@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import type {
+  GallerySlot,
   Member,
   MemberRoleGroup,
   ProjectCategoryKey,
@@ -21,6 +22,10 @@ import type {
   TimelineEventItem,
 } from '../../types';
 import { getMemberSkinUrls } from '../../data/members';
+import {
+  DEFAULT_GALLERY_ASPECT_CLASS,
+  GALLERY_SIZE_OPTIONS,
+} from '../../data/gallery';
 import {
   dateIsoToServerDay,
   getCurrentServerDayAndDate,
@@ -337,20 +342,22 @@ export const MemberFormModal: React.FC<MemberFormModalProps> = ({
 };
 
 // ============================================================================
-// 2. PROJECT MODAL (Mandatory IT + EN + WebP Upload)
+// 2. PROJECT MODAL (Mandatory IT + EN + WebP Upload + Position)
 // ============================================================================
 interface ProjectFormModalProps {
   isOpen: boolean;
   initialProject?: ProjectSlot | null;
+  totalProjects?: number;
   onClose: () => void;
   onSave: (
-    input: Omit<ProjectSlot, 'slotNumber'> & { slotNumber?: number }
+    input: Omit<ProjectSlot, 'slotNumber'> & { slotNumber?: number; order?: number }
   ) => Promise<void>;
 }
 
 export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
   isOpen,
   initialProject,
+  totalProjects = 0,
   onClose,
   onSave,
 }) => {
@@ -358,6 +365,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
   const isIt = lang === 'it';
 
   const [category, setCategory] = useState<Exclude<ProjectCategoryKey, 'all'>>('perimeters');
+  const [position, setPosition] = useState<number>(1);
   const [coverImage, setCoverImage] = useState('');
   const [imageSizeInfo, setImageSizeInfo] = useState<string>('');
   const [compressing, setCompressing] = useState(false);
@@ -370,9 +378,18 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const maxPosition = initialProject
+    ? Math.max(1, totalProjects || initialProject.slotNumber || 1)
+    : Math.max(1, totalProjects + 1);
+
   useEffect(() => {
     if (!isOpen) return;
     setCategory(initialProject?.category || 'perimeters');
+    setPosition(
+      initialProject
+        ? Math.max(1, Math.min(maxPosition, initialProject.slotNumber || 1))
+        : maxPosition
+    );
     setCoverImage(initialProject?.coverImage || '');
     setTitleIt(initialProject?.titleIt || '');
     setDescIt(initialProject?.descIt || '');
@@ -380,7 +397,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
     setDescEn(initialProject?.descEn || '');
     setImageSizeInfo('');
     setError(null);
-  }, [isOpen, initialProject]);
+  }, [isOpen, initialProject, maxPosition]);
 
   const handleImageFile = async (file: File | undefined) => {
     if (!file) return;
@@ -414,11 +431,13 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
       );
       return;
     }
+    const safePos = Math.max(1, Math.min(maxPosition, Math.round(position) || 1));
     setSaving(true);
     try {
       await onSave({
         id: initialProject?.id || '',
-        slotNumber: initialProject?.slotNumber,
+        slotNumber: safePos,
+        order: safePos,
         category,
         coverImage: coverImage.trim() || undefined,
         titleIt: titleIt.trim(),
@@ -450,15 +469,15 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
       }
       subtitle={
         isIt
-          ? 'Carica uno screenshot (compresso in WebP automaticamente) e compila entrambi i testi IT + EN.'
-          : 'Upload a screenshot (auto-compressed WebP) and provide both IT + EN texts.'
+          ? 'Carica uno screenshot (compresso in WebP), scegli la posizione e compila entrambi i testi IT + EN.'
+          : 'Upload a screenshot (auto-compressed WebP), set position, and provide both IT + EN texts.'
       }
     >
       <ErrorBanner message={error} />
       <form onSubmit={handleSubmit} className="space-y-4">
-        {/* Category & Image Upload */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
+        {/* Category, Position & Image Upload */}
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div className="sm:col-span-5">
             <label
               htmlFor="cms-proj-cat"
               className="block text-xs font-mono uppercase tracking-wider text-text-secondary mb-1.5"
@@ -471,7 +490,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
               onChange={(e) =>
                 setCategory(e.target.value as Exclude<ProjectCategoryKey, 'all'>)
               }
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm text-text-primary"
+              className="w-full px-3 py-2.5 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm text-text-primary"
             >
               <option value="perimeters">Perimetri / Perimeters</option>
               <option value="redstone">Redstone</option>
@@ -482,17 +501,39 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
             </select>
           </div>
 
-          <div>
+          <div className="sm:col-span-3">
+            <label
+              htmlFor="cms-proj-pos"
+              className="block text-xs font-mono uppercase tracking-wider text-text-secondary mb-1.5"
+            >
+              {isIt ? 'Posizione' : 'Position'}
+            </label>
+            <select
+              id="cms-proj-pos"
+              value={position}
+              onChange={(e) => setPosition(Number(e.target.value) || 1)}
+              className="w-full px-3 py-2.5 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm font-mono text-text-primary"
+            >
+              {Array.from({ length: maxPosition }, (_, i) => i + 1).map((pos) => (
+                <option key={pos} value={pos}>
+                  #{pos}
+                  {pos === 1 ? (isIt ? ' (Primo)' : ' (First)') : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="sm:col-span-4">
             <span className="block text-xs font-mono uppercase tracking-wider text-text-secondary mb-1.5">
-              {isIt ? 'Immagine Progetto (WebP / URL)' : 'Project Screenshot (WebP / URL)'}
+              {isIt ? 'Immagine (WebP)' : 'Screenshot (WebP)'}
             </span>
-            <label className="flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-accent-cyan/15 hover:bg-accent-cyan/25 border border-accent-cyan/35 text-xs font-mono font-semibold text-accent-cyan cursor-pointer transition-colors">
+            <label className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-accent-cyan/15 hover:bg-accent-cyan/25 border border-accent-cyan/35 text-xs font-mono font-semibold text-accent-cyan cursor-pointer transition-colors whitespace-nowrap">
               {compressing ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
                 <ImagePlus className="w-4 h-4" />
               )}
-              <span>{isIt ? 'Carica Foto dal PC' : 'Upload Image'}</span>
+              <span>{isIt ? 'Carica Foto' : 'Upload Image'}</span>
               <input
                 type="file"
                 accept="image/*"
@@ -647,16 +688,26 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
 };
 
 // ============================================================================
-// 3. GALLERY MODAL (Upload WebP)
+// 3. GALLERY MODAL (Upload / Edit WebP, Position & Grid Size)
 // ============================================================================
 interface GalleryFormModalProps {
   isOpen: boolean;
+  initialPhoto?: GallerySlot | null;
+  totalPhotos?: number;
   onClose: () => void;
-  onSave: (input: { imageUrl: string; aspectClass: string }) => Promise<void>;
+  onSave: (input: {
+    id?: string;
+    imageUrl: string;
+    aspectClass: string;
+    slotNumber?: number;
+    order?: number;
+  }) => Promise<void>;
 }
 
 export const GalleryFormModal: React.FC<GalleryFormModalProps> = ({
   isOpen,
+  initialPhoto,
+  totalPhotos = 0,
   onClose,
   onSave,
 }) => {
@@ -665,18 +716,28 @@ export const GalleryFormModal: React.FC<GalleryFormModalProps> = ({
 
   const [imageUrl, setImageUrl] = useState('');
   const [imageMeta, setImageMeta] = useState('');
-  const [aspectClass, setAspectClass] = useState('lg:col-span-4 aspect-[4/3]');
+  const [aspectClass, setAspectClass] = useState(DEFAULT_GALLERY_ASPECT_CLASS);
+  const [position, setPosition] = useState<number>(1);
   const [compressing, setCompressing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const maxPosition = initialPhoto
+    ? Math.max(1, totalPhotos || initialPhoto.slotNumber || 1)
+    : Math.max(1, totalPhotos + 1);
+
   useEffect(() => {
     if (!isOpen) return;
-    setImageUrl('');
+    setImageUrl(initialPhoto?.imageUrl || '');
     setImageMeta('');
-    setAspectClass('lg:col-span-4 aspect-[4/3]');
+    setAspectClass(initialPhoto?.aspectClass || DEFAULT_GALLERY_ASPECT_CLASS);
+    setPosition(
+      initialPhoto
+        ? Math.max(1, Math.min(maxPosition, initialPhoto.slotNumber || 1))
+        : maxPosition
+    );
     setError(null);
-  }, [isOpen]);
+  }, [isOpen, initialPhoto, maxPosition]);
 
   const handleFile = async (file: File | undefined) => {
     if (!file) return;
@@ -700,9 +761,16 @@ export const GalleryFormModal: React.FC<GalleryFormModalProps> = ({
       setError(isIt ? 'Seleziona una foto dal PC.' : 'Select a photo first.');
       return;
     }
+    const safePos = Math.max(1, Math.min(maxPosition, Math.round(position) || 1));
     setSaving(true);
     try {
-      await onSave({ imageUrl, aspectClass });
+      await onSave({
+        id: initialPhoto?.id,
+        imageUrl,
+        aspectClass,
+        slotNumber: safePos,
+        order: safePos,
+      });
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -715,23 +783,42 @@ export const GalleryFormModal: React.FC<GalleryFormModalProps> = ({
     <ModalShell
       isOpen={isOpen}
       onClose={onClose}
-      title={isIt ? 'Carica Foto in Galleria' : 'Upload Photo to Gallery'}
+      maxWidthClass="max-w-2xl"
+      title={
+        initialPhoto
+          ? isIt
+            ? `Modifica Foto #${initialPhoto.slotNumber}`
+            : `Edit Photo #${initialPhoto.slotNumber}`
+          : isIt
+            ? 'Carica Foto in Galleria'
+            : 'Upload Photo to Gallery'
+      }
       subtitle={
-        isIt
-          ? 'Ottimizzazione automatica WebP nel browser, zero peso extra su GitHub.'
-          : 'Automatic in-browser WebP optimization stored directly in Firestore.'
+        initialPhoto
+          ? isIt
+            ? 'Cambia posizione nella griglia, dimensione del riquadro o sostituisci lo screenshot.'
+            : 'Adjust grid position, tile size, or replace the screenshot.'
+          : isIt
+            ? 'Ottimizzazione automatica WebP nel browser, zero peso extra su GitHub.'
+            : 'Automatic in-browser WebP optimization stored directly in Firestore.'
       }
     >
       <ErrorBanner message={error} />
       <form onSubmit={handleSubmit} className="space-y-4">
-        <label className="flex flex-col items-center justify-center gap-2 p-6 rounded-2xl border-2 border-dashed border-accent-cyan/35 bg-accent-cyan/[0.04] hover:bg-accent-cyan/[0.08] transition-colors cursor-pointer text-center">
+        <label className="flex flex-col items-center justify-center gap-2 p-5 rounded-2xl border-2 border-dashed border-accent-cyan/35 bg-accent-cyan/[0.04] hover:bg-accent-cyan/[0.08] transition-colors cursor-pointer text-center">
           {compressing ? (
-            <Loader2 className="w-8 h-8 text-accent-cyan animate-spin" />
+            <Loader2 className="w-7 h-7 text-accent-cyan animate-spin" />
           ) : (
-            <Upload className="w-8 h-8 text-accent-cyan" />
+            <Upload className="w-7 h-7 text-accent-cyan" />
           )}
           <span className="text-sm font-heading font-semibold text-text-primary">
-            {isIt ? 'Clicca per scegliere uno screenshot' : 'Click to choose a screenshot'}
+            {initialPhoto
+              ? isIt
+                ? 'Clicca per sostituire lo screenshot (opzionale)'
+                : 'Click to replace screenshot (optional)'
+              : isIt
+                ? 'Clicca per scegliere uno screenshot'
+                : 'Click to choose a screenshot'}
           </span>
           <span className="text-xs font-mono text-text-muted">PNG / JPG / WebP</span>
           <input
@@ -744,7 +831,7 @@ export const GalleryFormModal: React.FC<GalleryFormModalProps> = ({
 
         {imageUrl && (
           <div className="space-y-1.5">
-            <div className="aspect-[16/10] max-h-52 w-full rounded-xl overflow-hidden border border-white/10 bg-[#0B0F14]">
+            <div className="aspect-[16/10] max-h-48 w-full rounded-xl overflow-hidden border border-white/10 bg-[#0B0F14]">
               <img src={imageUrl} alt="Preview" className="w-full h-full object-cover" />
             </div>
             {imageMeta && <p className="text-xs font-mono text-emerald-400">{imageMeta}</p>}
@@ -752,28 +839,66 @@ export const GalleryFormModal: React.FC<GalleryFormModalProps> = ({
         )}
 
         <div>
+          <label
+            htmlFor="cms-gallery-pos"
+            className="block text-xs font-mono uppercase tracking-wider text-text-secondary mb-1.5"
+          >
+            {isIt ? 'Posizione nella Griglia' : 'Grid Position'}
+          </label>
+          <select
+            id="cms-gallery-pos"
+            value={position}
+            onChange={(e) => setPosition(Number(e.target.value) || 1)}
+            className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm font-mono text-text-primary"
+          >
+            {Array.from({ length: maxPosition }, (_, i) => i + 1).map((pos) => (
+              <option key={pos} value={pos}>
+                #{pos}
+                {pos === 1
+                  ? isIt
+                    ? ' (Prima immagine)'
+                    : ' (First photo)'
+                  : pos === maxPosition
+                    ? isIt
+                      ? ' (Ultima)'
+                      : ' (Last)'
+                    : ''}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
           <span className="block text-xs font-mono uppercase tracking-wider text-text-secondary mb-2">
             {isIt ? 'Dimensione Riquadro nella Griglia' : 'Grid Tile Size'}
           </span>
-          <div className="grid grid-cols-3 gap-2">
-            {[
-              { id: 'lg:col-span-7 aspect-[16/10]', label: isIt ? 'Grande 16:10' : 'Wide 16:10' },
-              { id: 'lg:col-span-5 aspect-[16/10]', label: isIt ? 'Media 16:10' : 'Medium 16:10' },
-              { id: 'lg:col-span-4 aspect-[4/3]', label: isIt ? 'Standard 4:3' : 'Standard 4:3' },
-            ].map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setAspectClass(opt.id)}
-                className={`py-2 px-3 rounded-xl border text-xs font-mono transition-colors cursor-pointer ${
-                  aspectClass === opt.id
-                    ? 'bg-accent-cyan/15 border-accent-cyan text-accent-cyan font-semibold'
-                    : 'bg-white/[0.03] border-white/10 text-text-secondary'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {GALLERY_SIZE_OPTIONS.map((opt) => {
+              const active = aspectClass === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setAspectClass(opt.id)}
+                  className={`p-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-accent-cyan/15 border-accent-cyan text-accent-cyan'
+                      : 'bg-white/[0.03] border-white/10 text-text-secondary hover:border-white/25 hover:text-text-primary'
+                  }`}
+                >
+                  <div className="text-xs font-mono font-semibold leading-tight">
+                    {isIt ? opt.labelIt : opt.labelEn}
+                  </div>
+                  <div className="text-[10px] font-mono opacity-75 mt-0.5">{opt.shortLabel}</div>
+                  <div className="mt-2 h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full ${active ? 'bg-accent-cyan' : 'bg-white/35'}`}
+                      style={{ width: `${Math.round((opt.cols / 12) * 100)}%` }}
+                    />
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -791,7 +916,15 @@ export const GalleryFormModal: React.FC<GalleryFormModalProps> = ({
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-accent-cyan hover:bg-accent-cyan-hover text-[#061018] text-xs font-heading font-semibold cursor-pointer disabled:opacity-45 shadow-glow-cyan"
           >
             {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-            <span>{isIt ? 'Pubblica Foto' : 'Publish Photo'}</span>
+            <span>
+              {initialPhoto
+                ? isIt
+                  ? 'Salva Modifiche'
+                  : 'Save Changes'
+                : isIt
+                  ? 'Pubblica Foto'
+                  : 'Publish Photo'}
+            </span>
           </button>
         </div>
       </form>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FolderPlus, Pencil, Trash2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, FolderPlus, Pencil, Trash2, X } from 'lucide-react';
 import type { ProjectCategoryKey, ProjectSlot } from '../../types';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useAdminAuth } from '../../context/AdminAuthContext';
@@ -11,11 +11,12 @@ export const ProjectsPreview: React.FC = () => {
   const { lang, t } = useLanguage();
   const isIt = lang === 'it';
   const { isAdmin } = useAdminAuth();
-  const { projects, saveProject, deleteProject } = useSiteContent();
+  const { projects, saveProject, moveProject, deleteProject } = useSiteContent();
 
   const [selectedCategory, setSelectedCategory] = useState<ProjectCategoryKey>('all');
   const [modalOpen, setModalOpen] = useState<boolean>(false);
   const [editingProject, setEditingProject] = useState<ProjectSlot | null>(null);
+  const [reorderingId, setReorderingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const categories: ProjectCategoryKey[] = [
@@ -30,6 +31,19 @@ export const ProjectsPreview: React.FC = () => {
     selectedCategory === 'all'
       ? projects
       : projects.filter((slot) => slot.category === selectedCategory);
+
+  const handleMoveProject = async (id: string, targetPosition: number) => {
+    if (reorderingId) return;
+    setActionError(null);
+    setReorderingId(id);
+    try {
+      await moveProject(id, targetPosition);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setReorderingId(null);
+    }
+  };
 
   const handleDeleteProject = async (slot: ProjectSlot) => {
     const label = isIt ? slot.titleIt : slot.titleEn;
@@ -131,9 +145,18 @@ export const ProjectsPreview: React.FC = () => {
 
         {/* Project Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredSlots.map((slot) => {
+          {filteredSlots.map((slot, idx) => {
             const title = lang === 'it' ? slot.titleIt : slot.titleEn;
             const desc = lang === 'it' ? slot.descIt : slot.descEn;
+            const globalIndex = projects.findIndex((p) => p.id === slot.id);
+            const prevVisible = idx > 0 ? filteredSlots[idx - 1] : null;
+            const nextVisible = idx < filteredSlots.length - 1 ? filteredSlots[idx + 1] : null;
+            const prevGlobalPos = prevVisible
+              ? projects.findIndex((p) => p.id === prevVisible.id) + 1
+              : 1;
+            const nextGlobalPos = nextVisible
+              ? projects.findIndex((p) => p.id === nextVisible.id) + 1
+              : projects.length;
 
             return (
               <div
@@ -156,11 +179,37 @@ export const ProjectsPreview: React.FC = () => {
                       </Badge>
                     </div>
                     {isAdmin && (
-                      <div className="absolute top-3 right-3 z-20 flex items-center gap-1.5">
+                      <div className="absolute top-3 right-3 z-20 flex items-center gap-1">
+                        <span className="px-2 py-1 rounded-lg bg-[#0B0F14]/85 border border-white/15 text-[10px] font-mono text-accent-cyan backdrop-blur-md">
+                          #{globalIndex >= 0 ? globalIndex + 1 : slot.slotNumber}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={idx === 0 || reorderingId !== null}
+                          onClick={() => handleMoveProject(slot.id, prevGlobalPos)}
+                          aria-label={isIt ? `Sposta ${title} prima` : `Move ${title} earlier`}
+                          title={isIt ? 'Sposta prima' : 'Move earlier'}
+                          className="p-1.5 rounded-lg bg-[#0B0F14]/85 border border-white/15 text-text-secondary hover:text-accent-cyan hover:border-accent-cyan/50 backdrop-blur-md transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                        >
+                          <ChevronLeft className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === filteredSlots.length - 1 || reorderingId !== null}
+                          onClick={() => handleMoveProject(slot.id, nextGlobalPos)}
+                          aria-label={isIt ? `Sposta ${title} dopo` : `Move ${title} later`}
+                          title={isIt ? 'Sposta dopo' : 'Move later'}
+                          className="p-1.5 rounded-lg bg-[#0B0F14]/85 border border-white/15 text-text-secondary hover:text-accent-cyan hover:border-accent-cyan/50 backdrop-blur-md transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                        >
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
                         <button
                           type="button"
                           onClick={() => {
-                            setEditingProject(slot);
+                            setEditingProject({
+                              ...slot,
+                              slotNumber: globalIndex >= 0 ? globalIndex + 1 : slot.slotNumber,
+                            });
                             setModalOpen(true);
                           }}
                           aria-label={isIt ? `Modifica ${title}` : `Edit ${title}`}
@@ -200,6 +249,7 @@ export const ProjectsPreview: React.FC = () => {
       <ProjectFormModal
         isOpen={modalOpen}
         initialProject={editingProject}
+        totalProjects={projects.length}
         onClose={() => {
           setModalOpen(false);
           setEditingProject(null);

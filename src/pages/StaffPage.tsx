@@ -62,7 +62,7 @@ export const StaffPage: React.FC = () => {
     firestoreConnected,
     saveMember,
     saveProject,
-    addGalleryPhoto,
+    saveGalleryPhoto,
     addVideo,
     saveSchematic,
     saveTimelineEvent,
@@ -442,13 +442,15 @@ export const StaffPage: React.FC = () => {
       />
       <ProjectFormModal
         isOpen={openModal === 'project'}
+        totalProjects={projects.length}
         onClose={() => setOpenModal(null)}
         onSave={saveProject}
       />
       <GalleryFormModal
         isOpen={openModal === 'gallery'}
+        totalPhotos={gallery.length}
         onClose={() => setOpenModal(null)}
-        onSave={addGalleryPhoto}
+        onSave={saveGalleryPhoto}
       />
       <VideoFormModal
         isOpen={openModal === 'video'}

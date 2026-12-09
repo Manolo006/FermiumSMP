@@ -70,6 +70,7 @@ export type ProjectCategoryKey =
 export interface ProjectSlot {
   id: string;
   slotNumber: number;
+  order?: number;
   category: Exclude<ProjectCategoryKey, 'all'>;
   coverImage?: string;
   titleIt: string;
@@ -81,6 +82,7 @@ export interface ProjectSlot {
 export interface GallerySlot {
   id: string;
   slotNumber: number;
+  order?: number;
   aspectClass: string;
   imageUrl?: string;
 }

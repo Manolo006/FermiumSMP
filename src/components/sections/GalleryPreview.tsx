@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { ImagePlus, Maximize2, Trash2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ImagePlus, Maximize2, Pencil, Trash2, X } from 'lucide-react';
+import type { GallerySlot } from '../../types';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useSiteContent } from '../../context/SiteContentContext';
+import { getGallerySizeLabel } from '../../data/gallery';
 import { Badge } from '../ui/Badge';
 import { Lightbox } from '../ui/Lightbox';
 import { GalleryFormModal } from '../admin/AdminModals';
@@ -11,16 +13,31 @@ export const GalleryPreview: React.FC = () => {
   const { t, lang } = useLanguage();
   const isIt = lang === 'it';
   const { isAdmin } = useAdminAuth();
-  const { gallery, addGalleryPhoto, deleteGalleryPhoto } = useSiteContent();
+  const { gallery, saveGalleryPhoto, moveGalleryPhoto, deleteGalleryPhoto } = useSiteContent();
 
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingPhoto, setEditingPhoto] = useState<GallerySlot | null>(null);
+  const [reorderingId, setReorderingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const openSlot = (index: number) => {
     setCurrentIndex(index);
     setLightboxOpen(true);
+  };
+
+  const handleMovePhoto = async (id: string, targetPosition: number) => {
+    if (reorderingId) return;
+    setActionError(null);
+    setReorderingId(id);
+    try {
+      await moveGalleryPhoto(id, targetPosition);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setReorderingId(null);
+    }
   };
 
   const handleDeletePhoto = async (id: string, slotNumber: number) => {
@@ -63,7 +80,10 @@ export const GalleryPreview: React.FC = () => {
           {isAdmin && (
             <button
               type="button"
-              onClick={() => setModalOpen(true)}
+              onClick={() => {
+                setEditingPhoto(null);
+                setModalOpen(true);
+              }}
               className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-accent-cyan text-[#061018] font-heading font-semibold text-xs sm:text-sm hover:bg-accent-cyan-hover shadow-glow-cyan transition-all cursor-pointer active:scale-[0.97] whitespace-nowrap self-start md:self-auto"
             >
               <ImagePlus className="w-4 h-4" />
@@ -117,15 +137,52 @@ export const GalleryPreview: React.FC = () => {
               </button>
 
               {isAdmin && (
-                <button
-                  type="button"
-                  onClick={() => handleDeletePhoto(slot.id, slot.slotNumber)}
-                  aria-label={isIt ? `Elimina foto #${slot.slotNumber}` : `Delete photo #${slot.slotNumber}`}
-                  title={isIt ? 'Elimina foto' : 'Delete photo'}
-                  className="absolute top-4 left-4 z-20 p-1.5 rounded-lg bg-[#0B0F14]/85 border border-white/15 text-text-secondary hover:text-rose-400 hover:border-rose-500/50 backdrop-blur-md transition-colors cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+                <div className="absolute top-4 left-4 z-20 flex flex-wrap items-center gap-1 max-w-[calc(100%-5rem)]">
+                  <span className="px-2 py-1 rounded-lg bg-[#0B0F14]/85 border border-white/15 text-[10px] font-mono text-accent-cyan backdrop-blur-md">
+                    #{idx + 1} · {getGallerySizeLabel(slot.aspectClass, isIt)}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={idx === 0 || reorderingId !== null}
+                    onClick={() => handleMovePhoto(slot.id, idx)}
+                    aria-label={isIt ? `Sposta foto #${idx + 1} indietro` : `Move photo #${idx + 1} backward`}
+                    title={isIt ? 'Sposta prima' : 'Move earlier'}
+                    className="p-1.5 rounded-lg bg-[#0B0F14]/85 border border-white/15 text-text-secondary hover:text-accent-cyan hover:border-accent-cyan/50 backdrop-blur-md transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={idx === gallery.length - 1 || reorderingId !== null}
+                    onClick={() => handleMovePhoto(slot.id, idx + 2)}
+                    aria-label={isIt ? `Sposta foto #${idx + 1} avanti` : `Move photo #${idx + 1} forward`}
+                    title={isIt ? 'Sposta dopo' : 'Move later'}
+                    className="p-1.5 rounded-lg bg-[#0B0F14]/85 border border-white/15 text-text-secondary hover:text-accent-cyan hover:border-accent-cyan/50 backdrop-blur-md transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                  >
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingPhoto({ ...slot, slotNumber: idx + 1 });
+                      setModalOpen(true);
+                    }}
+                    aria-label={isIt ? `Modifica foto #${idx + 1}` : `Edit photo #${idx + 1}`}
+                    title={isIt ? 'Modifica posizione e dimensione' : 'Edit position and size'}
+                    className="p-1.5 rounded-lg bg-[#0B0F14]/85 border border-white/15 text-text-secondary hover:text-accent-cyan hover:border-accent-cyan/50 backdrop-blur-md transition-colors cursor-pointer"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeletePhoto(slot.id, slot.slotNumber)}
+                    aria-label={isIt ? `Elimina foto #${slot.slotNumber}` : `Delete photo #${slot.slotNumber}`}
+                    title={isIt ? 'Elimina foto' : 'Delete photo'}
+                    className="p-1.5 rounded-lg bg-[#0B0F14]/85 border border-white/15 text-text-secondary hover:text-rose-400 hover:border-rose-500/50 backdrop-blur-md transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               )}
             </div>
           ))}
@@ -142,8 +199,13 @@ export const GalleryPreview: React.FC = () => {
 
       <GalleryFormModal
         isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-        onSave={addGalleryPhoto}
+        initialPhoto={editingPhoto}
+        totalPhotos={gallery.length}
+        onClose={() => {
+          setModalOpen(false);
+          setEditingPhoto(null);
+        }}
+        onSave={saveGalleryPhoto}
       />
     </section>
   );
