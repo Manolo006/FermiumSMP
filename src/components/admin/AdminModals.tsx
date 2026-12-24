@@ -671,12 +671,11 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
               ['recordIt', 'Record IT'],
               ['recordEn', 'Record EN'],
               ['recordVersion', isIt ? 'Versione del record' : 'Record version'],
-              ['recordDate', isIt ? 'Data del record' : 'Record date'],
               ['recordSource', isIt ? 'Fonte del record (URL)' : 'Record source (URL)'],
             ] as const).map(([key, label]) => (
               <label key={key} className="block text-sm text-text-primary">
                 {label}
-                <input type={key === 'projectDate' || key === 'recordDate' ? 'date' : key === 'recordSource' ? 'url' : 'text'} value={details[key] || ''} onChange={(e) => setDetails((current) => ({ ...current, [key]: e.target.value }))} className="mt-1 w-full rounded-xl border border-white/20 bg-[#080F14] px-3 py-2 text-white" />
+                <input type={key === 'projectDate' ? 'date' : key === 'recordSource' ? 'url' : 'text'} value={details[key] || ''} onChange={(e) => setDetails((current) => ({ ...current, [key]: e.target.value }))} className="mt-1 w-full rounded-xl border border-white/20 bg-[#080F14] px-3 py-2 text-white" />
                 </label>
             ))}
             </fieldset>
