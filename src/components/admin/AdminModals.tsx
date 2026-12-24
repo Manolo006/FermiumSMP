@@ -374,6 +374,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
   const [descIt, setDescIt] = useState('');
   const [titleEn, setTitleEn] = useState('');
   const [descEn, setDescEn] = useState('');
+  const [details, setDetails] = useState<Partial<ProjectSlot>>({});
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -395,6 +396,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
     setDescIt(initialProject?.descIt || '');
     setTitleEn(initialProject?.titleEn || '');
     setDescEn(initialProject?.descEn || '');
+    setDetails(initialProject || {});
     setImageSizeInfo('');
     setError(null);
   }, [isOpen, initialProject, maxPosition]);
@@ -435,6 +437,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
     setSaving(true);
     try {
       await onSave({
+        ...details,
         id: initialProject?.id || '',
         slotNumber: safePos,
         order: safePos,
@@ -650,6 +653,33 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
             </div>
           </div>
         </div>
+        <fieldset className="space-y-3 rounded-xl border border-white/20 p-4">
+        <legend className="text-sm font-semibold text-text-primary">{isIt ? 'Dati e record (facoltativi)' : 'Project details and records (optional)'}</legend>
+        <p className="text-sm text-text-secondary">{isIt ? 'Lascia vuoti i dati non verificati.' : 'Leave unverified details blank.'}</p>
+        <label className="block text-sm text-text-primary">
+          {isIt ? 'Stato' : 'Status'}
+          <select value={details.status || ''} onChange={(e) => setDetails((current) => ({ ...current, status: (e.target.value || undefined) as ProjectSlot['status'] }))} className="mt-1 w-full rounded-xl border border-white/20 bg-[#080F14] px-3 py-2 text-white">
+            <option value="">{isIt ? 'Non indicato' : 'Not specified'}</option>
+            <option value="planned">{isIt ? 'Pianificato' : 'Planned'}</option>
+            <option value="in-progress">{isIt ? 'In corso' : 'In progress'}</option>
+            <option value="completed">{isIt ? 'Completato' : 'Completed'}</option>
+            </select>
+            </label>
+            {([
+              ['version', isIt ? 'Versione Minecraft' : 'Minecraft version'],
+              ['projectDate', isIt ? 'Data del progetto' : 'Project date'],
+              ['recordIt', 'Record IT'],
+              ['recordEn', 'Record EN'],
+              ['recordVersion', isIt ? 'Versione del record' : 'Record version'],
+              ['recordDate', isIt ? 'Data del record' : 'Record date'],
+              ['recordSource', isIt ? 'Fonte del record (URL)' : 'Record source (URL)'],
+            ] as const).map(([key, label]) => (
+              <label key={key} className="block text-sm text-text-primary">
+                {label}
+                <input type={key === 'projectDate' || key === 'recordDate' ? 'date' : key === 'recordSource' ? 'url' : 'text'} value={details[key] || ''} onChange={(e) => setDetails((current) => ({ ...current, [key]: e.target.value }))} className="mt-1 w-full rounded-xl border border-white/20 bg-[#080F14] px-3 py-2 text-white" />
+                </label>
+            ))}
+            </fieldset>
 
         <div className="pt-3 border-t border-white/10 flex items-center justify-between gap-3">
           <span className="text-[11px] font-mono text-text-muted">
@@ -698,6 +728,7 @@ interface GalleryFormModalProps {
   onSave: (input: {
     id?: string;
     imageUrl: string;
+    captionIt?: string; captionEn?: string;
     aspectClass: string;
     slotNumber?: number;
     order?: number;
@@ -715,6 +746,7 @@ export const GalleryFormModal: React.FC<GalleryFormModalProps> = ({
   const isIt = lang === 'it';
 
   const [imageUrl, setImageUrl] = useState('');
+  const [captionIt, setCaptionIt] = useState(''); const [captionEn, setCaptionEn] = useState('');
   const [imageMeta, setImageMeta] = useState('');
   const [aspectClass, setAspectClass] = useState(DEFAULT_GALLERY_ASPECT_CLASS);
   const [position, setPosition] = useState<number>(1);
@@ -729,6 +761,7 @@ export const GalleryFormModal: React.FC<GalleryFormModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     setImageUrl(initialPhoto?.imageUrl || '');
+    setCaptionIt(initialPhoto?.captionIt || ''); setCaptionEn(initialPhoto?.captionEn || '');
     setImageMeta('');
     setAspectClass(initialPhoto?.aspectClass || DEFAULT_GALLERY_ASPECT_CLASS);
     setPosition(
@@ -767,6 +800,7 @@ export const GalleryFormModal: React.FC<GalleryFormModalProps> = ({
       await onSave({
         id: initialPhoto?.id,
         imageUrl,
+        captionIt, captionEn,
         aspectClass,
         slotNumber: safePos,
         order: safePos,
@@ -805,6 +839,7 @@ export const GalleryFormModal: React.FC<GalleryFormModalProps> = ({
     >
       <ErrorBanner message={error} />
       <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-2"><label className="block text-sm text-text-primary">Didascalia IT<input className="mt-1 w-full rounded-xl border border-white/20 bg-[#0B0F14] p-2 text-white" value={captionIt} onChange={(e) => setCaptionIt(e.target.value)} /></label><label className="block text-sm text-text-primary">Caption EN<input className="mt-1 w-full rounded-xl border border-white/20 bg-[#0B0F14] p-2 text-white" value={captionEn} onChange={(e) => setCaptionEn(e.target.value)} /></label></div>
         <label className="flex flex-col items-center justify-center gap-2 p-5 rounded-2xl border-2 border-dashed border-accent-cyan/35 bg-accent-cyan/[0.04] hover:bg-accent-cyan/[0.08] transition-colors cursor-pointer text-center">
           {compressing ? (
             <Loader2 className="w-7 h-7 text-accent-cyan animate-spin" />

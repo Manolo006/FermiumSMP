@@ -24,8 +24,8 @@ export default {
         },
         text: {
           primary: '#F1F5F9',
-          secondary: '#9CA7B8',
-          muted: '#7A869A',
+          secondary: '#B7C2D1',
+          muted: '#A7B5C7',
         },
         border: {
           subtle: 'rgba(255, 255, 255, 0.08)',

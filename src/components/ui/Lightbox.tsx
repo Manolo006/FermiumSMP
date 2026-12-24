@@ -114,7 +114,7 @@ export const Lightbox: React.FC<LightboxProps> = ({
             {currentItem.imageUrl ? (
               <img
                 src={currentItem.imageUrl}
-                alt={`${t.gallery.placeholderTitle} #${currentItem.slotNumber}`}
+                alt={(lang === 'it' ? currentItem.captionIt : currentItem.captionEn) || `${t.gallery.placeholderTitle} #${currentItem.slotNumber}`}
                 className="w-full h-full object-cover"
               />
             ) : (
@@ -124,6 +124,7 @@ export const Lightbox: React.FC<LightboxProps> = ({
               />
             )}
           </div>
+          <p className="px-1 py-2 text-base text-text-primary">{(lang === 'it' ? currentItem.captionIt : currentItem.captionEn) || (lang === 'it' ? 'Didascalia da aggiungere' : 'Caption to be added')}</p>
         </div>
       </div>
     </div>

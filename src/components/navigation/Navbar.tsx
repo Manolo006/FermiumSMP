@@ -232,7 +232,7 @@ export const Navbar: React.FC = () => {
               onMouseLeave={() => {
                 communityTimeout.current = window.setTimeout(() => setCommunityOpen(false), 140);
               }}
-            >
+            onKeyDown={(e) => { if (e.key === 'Escape') e.currentTarget.querySelector('button')?.focus(); }} >
               <button
                 type="button"
                 aria-expanded={communityOpen}
@@ -270,7 +270,7 @@ export const Navbar: React.FC = () => {
                         <div className="text-sm font-heading font-medium text-text-primary group-hover:text-accent-cyan transition-colors">
                           {t.nav.members}
                         </div>
-                        <div className="text-xs text-text-secondary">{t.nav.membersSub}</div>
+                        <div className="text-sm text-text-secondary">{t.nav.membersSub}</div>
                       </div>
                     </button>
 
@@ -286,7 +286,7 @@ export const Navbar: React.FC = () => {
                         <div className="text-sm font-heading font-medium text-text-primary group-hover:text-accent-cyan transition-colors">
                           {t.nav.projects}
                         </div>
-                        <div className="text-xs text-text-secondary">{t.nav.projectsSub}</div>
+                        <div className="text-sm text-text-secondary">{t.nav.projectsSub}</div>
                       </div>
                     </button>
 
@@ -304,7 +304,7 @@ export const Navbar: React.FC = () => {
                         <div className="text-sm font-heading font-medium text-text-primary group-hover:text-accent-cyan transition-colors">
                           {t.nav.timeline}
                         </div>
-                        <div className="text-xs text-text-secondary truncate">{t.nav.timelineSub}</div>
+                        <div className="text-sm text-text-secondary truncate">{t.nav.timelineSub}</div>
                       </div>
                     </Link>
                   </div>
@@ -338,7 +338,7 @@ export const Navbar: React.FC = () => {
               onMouseLeave={() => {
                 toolsTimeout.current = window.setTimeout(() => setToolsOpen(false), 140);
               }}
-            >
+            onKeyDown={(e) => { if (e.key === 'Escape') e.currentTarget.querySelector('button')?.focus(); }} >
               <button
                 type="button"
                 aria-expanded={toolsOpen}
@@ -378,7 +378,7 @@ export const Navbar: React.FC = () => {
                         <div className="text-sm font-heading font-medium text-text-primary group-hover:text-accent-cyan transition-colors">
                           {t.nav.worldMap}
                         </div>
-                        <div className="text-xs text-text-secondary truncate">{t.nav.worldMapSub}</div>
+                        <div className="text-sm text-text-secondary truncate">{t.nav.worldMapSub}</div>
                       </div>
                     </Link>
 
@@ -396,7 +396,7 @@ export const Navbar: React.FC = () => {
                         <div className="text-sm font-heading font-medium text-text-primary group-hover:text-accent-cyan transition-colors">
                           {t.nav.enchanting}
                         </div>
-                        <div className="text-xs text-text-secondary truncate">{t.nav.enchantingSub}</div>
+                        <div className="text-sm text-text-secondary truncate">{t.nav.enchantingSub}</div>
                       </div>
                     </Link>
 
@@ -414,7 +414,7 @@ export const Navbar: React.FC = () => {
                         <div className="text-sm font-heading font-medium text-text-primary group-hover:text-accent-cyan transition-colors">
                           {t.nav.chunkLoader}
                         </div>
-                        <div className="text-xs text-text-secondary truncate">{t.nav.chunkLoaderSub}</div>
+                        <div className="text-sm text-text-secondary truncate">{t.nav.chunkLoaderSub}</div>
                       </div>
                     </Link>
 
@@ -432,7 +432,7 @@ export const Navbar: React.FC = () => {
                         <div className="text-sm font-heading font-medium text-text-primary group-hover:text-accent-cyan transition-colors">
                           {t.nav.storage}
                         </div>
-                        <div className="text-xs text-text-secondary truncate">{t.nav.storageSub}</div>
+                        <div className="text-sm text-text-secondary truncate">{t.nav.storageSub}</div>
                       </div>
                     </Link>
 
@@ -450,7 +450,7 @@ export const Navbar: React.FC = () => {
                         <div className="text-sm font-heading font-medium text-text-primary group-hover:text-accent-cyan transition-colors">
                           {t.nav.archive}
                         </div>
-                        <div className="text-xs text-text-secondary truncate">{t.nav.archiveSub}</div>
+                        <div className="text-sm text-text-secondary truncate">{t.nav.archiveSub}</div>
                       </div>
                     </Link>
 
@@ -468,7 +468,7 @@ export const Navbar: React.FC = () => {
                         <div className="text-sm font-heading font-medium text-text-primary group-hover:text-accent-cyan transition-colors">
                           {t.nav.status}
                         </div>
-                        <div className="text-xs text-text-secondary truncate">{t.nav.statusSub}</div>
+                        <div className="text-sm text-text-secondary truncate">{t.nav.statusSub}</div>
                       </div>
                     </Link>
                   </div>
@@ -489,7 +489,7 @@ export const Navbar: React.FC = () => {
                 type="button"
                 aria-pressed={lang === 'it'}
                 onClick={() => setLang('it')}
-                className={`px-2.5 py-1 rounded-lg text-xs font-mono font-medium transition-[background-color,color] duration-150 cursor-pointer ${
+                className={`px-2.5 py-1 rounded-lg text-sm font-mono font-medium transition-[background-color,color] duration-150 cursor-pointer ${
                   lang === 'it'
                     ? 'bg-accent-cyan text-[#061018] font-semibold'
                     : 'text-text-secondary hover:text-text-primary'
@@ -501,7 +501,7 @@ export const Navbar: React.FC = () => {
                 type="button"
                 aria-pressed={lang === 'en'}
                 onClick={() => setLang('en')}
-                className={`px-2.5 py-1 rounded-lg text-xs font-mono font-medium transition-[background-color,color] duration-150 cursor-pointer ${
+                className={`px-2.5 py-1 rounded-lg text-sm font-mono font-medium transition-[background-color,color] duration-150 cursor-pointer ${
                   lang === 'en'
                     ? 'bg-accent-cyan text-[#061018] font-semibold'
                     : 'text-text-secondary hover:text-text-primary'

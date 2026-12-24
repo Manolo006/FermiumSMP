@@ -77,6 +77,14 @@ export interface ProjectSlot {
   titleEn: string;
   descIt: string;
   descEn: string;
+  status?: 'planned' | 'in-progress' | 'completed';
+  version?: string;
+  projectDate?: string;
+  recordIt?: string;
+  recordEn?: string;
+  recordVersion?: string;
+  recordDate?: string;
+  recordSource?: string;
 }
 
 export interface GallerySlot {
@@ -85,6 +93,7 @@ export interface GallerySlot {
   order?: number;
   aspectClass: string;
   imageUrl?: string;
+  captionIt?: string; captionEn?: string;
 }
 
 export interface StatisticSlot {

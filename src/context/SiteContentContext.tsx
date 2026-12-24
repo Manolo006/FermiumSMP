@@ -192,6 +192,7 @@ interface SiteContentContextType {
   saveGalleryPhoto: (input: {
     id?: string;
     imageUrl: string;
+    captionIt?: string; captionEn?: string;
     aspectClass: string;
     slotNumber?: number;
     order?: number;
@@ -506,6 +507,14 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
             titleEn: item.titleEn.trim(),
             descIt: item.descIt.trim(),
             descEn: item.descEn.trim(),
+            status: item.status || '',
+            version: item.version?.trim() || '',
+            projectDate: item.projectDate?.trim() || '',
+            recordIt: item.recordIt?.trim() || '',
+            recordEn: item.recordEn?.trim() || '',
+            recordVersion: item.recordVersion?.trim() || '',
+            recordDate: item.recordDate?.trim() || '',
+            recordSource: item.recordSource?.trim() || '',
             deleted: false,
             updatedAt: serverTimestamp(),
           };
@@ -546,6 +555,7 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
       }
       const docId = input.id?.trim() || makeSlugId('proj', input.titleEn || input.titleIt);
       const nextItem: ProjectSlot = {
+        ...input,
         id: docId,
         slotNumber: input.slotNumber ?? projects.length + 1,
         order: input.order ?? input.slotNumber,
@@ -614,6 +624,7 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
             order: item.order ?? item.slotNumber,
             aspectClass: (item.aspectClass || DEFAULT_GALLERY_ASPECT_CLASS).slice(0, 100),
             imageUrl: item.imageUrl.trim(),
+            captionIt: item.captionIt?.trim() || '', captionEn: item.captionEn?.trim() || '',
             deleted: false,
             updatedAt: serverTimestamp(),
           };
@@ -639,6 +650,7 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
     async (input: {
       id?: string;
       imageUrl: string;
+      captionIt?: string; captionEn?: string;
       aspectClass: string;
       slotNumber?: number;
       order?: number;
@@ -654,6 +666,7 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
         order: input.order ?? input.slotNumber,
         aspectClass: input.aspectClass || DEFAULT_GALLERY_ASPECT_CLASS,
         imageUrl: input.imageUrl.trim(),
+        captionIt: input.captionIt?.trim() || '', captionEn: input.captionEn?.trim() || '',
       };
       const desiredPos = input.order ?? input.slotNumber;
       const reordered = reorderSlotItems(gallery, nextItem, desiredPos);
