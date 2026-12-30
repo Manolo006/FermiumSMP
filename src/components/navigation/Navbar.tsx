@@ -15,7 +15,7 @@ import {
   Activity,
   MessageSquare,
 } from 'lucide-react';
-import fermiumLogo from '../../assets/logo/logo.webp';
+import { FermiumLogo } from '../brand/FermiumLogo';
 import { DISCORD_INVITE_URL } from '../../config/links';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useScrollToSection } from '../../hooks/useScrollToSection';
@@ -196,13 +196,10 @@ export const Navbar: React.FC = () => {
           <button
             type="button"
             onClick={() => scrollToSection('home')}
-            className="flex items-center gap-3 group cursor-pointer rounded-xl px-1 py-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-cyan/80"
+            data-logo-trigger
+            className="flex items-center gap-2.5 group cursor-pointer rounded-xl px-1 py-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-cyan/80"
           >
-            <img
-              src={fermiumLogo}
-              alt=""
-              className="w-8 h-8 object-contain transition-transform duration-200 ease-out-Quart group-hover:scale-105"
-            />
+            <FermiumLogo small className="w-9 h-9" />
             <span className="font-heading font-bold text-base sm:text-lg tracking-tight text-text-primary">
               Fermium
             </span>

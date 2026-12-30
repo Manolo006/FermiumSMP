@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import fermiumLogo from '../../assets/logo/logo.webp';
+import { FermiumLogo } from '../brand/FermiumLogo';
 import { DISCORD_INVITE_URL } from '../../config/links';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useScrollToSection } from '../../hooks/useScrollToSection';
@@ -16,12 +16,8 @@ export const Footer: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-white/[0.06]">
           {/* Brand */}
           <div className="md:col-span-5">
-            <div className="flex items-center gap-3 mb-3">
-              <img
-                src={fermiumLogo}
-                alt=""
-                className="w-7 h-7 object-contain"
-              />
+            <div data-logo-trigger className="inline-flex items-center gap-3 mb-3">
+              <FermiumLogo small className="w-10 h-10" />
               <span className="font-heading font-bold text-base text-text-primary">
                 Fermium SMP
               </span>

@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowUp } from 'lucide-react';
 import { Navbar } from '../navigation/Navbar';
 import { Footer } from './Footer';
+import { FermiumLogo } from '../brand/FermiumLogo';
 import { AdminFloatingBar } from '../admin/AdminFloatingBar';
 import { RouteErrorBoundary } from './RouteErrorBoundary';
 import { scrollBehavior } from '../../utils/motion';
@@ -53,7 +54,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
           <React.Suspense
             fallback={
               <div role="status" className="min-h-screen flex items-center justify-center">
-                <span className="w-8 h-8 rounded-full border-2 border-white/15 border-t-accent-cyan animate-spin" />
+                <FermiumLogo play="loop" className="w-28" />
                 <span className="sr-only">{lang === 'it' ? 'Caricamento…' : 'Loading…'}</span>
               </div>
             }

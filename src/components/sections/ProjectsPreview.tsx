@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ChevronLeft, ChevronRight, FolderPlus, Pencil, Trash2, X } from 'lucide-react';
-import fermiumLogo from '../../assets/logo/logo.webp';
+import { FermiumLogo } from '../brand/FermiumLogo';
 import type { ProjectCategoryKey, ProjectSlot } from '../../types';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useAdminAuth } from '../../context/AdminAuthContext';
@@ -226,11 +226,7 @@ export const ProjectsPreview: React.FC = () => {
                       loading="lazy"
                     />
                   ) : (
-                    <img
-                      src={fermiumLogo}
-                      alt=""
-                      className="absolute inset-0 m-auto w-24 h-24 opacity-50"
-                    />
+                    <FermiumLogo play="enter" className="absolute inset-0 m-auto w-44 sm:w-56" />
                   )}
                 </div>
 
