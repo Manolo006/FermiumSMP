@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { SITE_URL } from '../config/links';
 import {
   AlertTriangle,
   ArrowDown,
@@ -207,7 +208,7 @@ export const EnchantingPage: React.FC = () => {
       );
     });
 
-    lines.push(``, `Generato su Fermium SMP: https://manolo006.github.io/FermiumSMP/#/tools/enchanting`);
+    lines.push(``, `${isIt ? 'Generato su' : 'Generated on'} Fermium SMP: ${SITE_URL}/#/tools/enchanting`);
 
     navigator.clipboard.writeText(lines.join('\n'));
     setCopiedPlan(true);

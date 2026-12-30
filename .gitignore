@@ -7,3 +7,4 @@ server-mod/.gradle/
 server-mod/build/
 server-mod/run/
 
+.firebase/

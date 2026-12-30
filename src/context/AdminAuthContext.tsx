@@ -281,7 +281,7 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
 
       if (code === 'auth/unauthorized-domain') {
-        const host = typeof window !== 'undefined' ? window.location.hostname : 'manolo006.github.io';
+        const host = typeof window !== 'undefined' ? window.location.hostname : 'fermiumsmp.web.app';
         setAuthError(
           isIt
             ? `Dominio "${host}" non autorizzato su Firebase. Vai su Firebase Console → Authentication → Settings → Authorized domains e aggiungi "${host}".`
