@@ -287,7 +287,7 @@ export const ChunkLoaderPage: React.FC = () => {
       <div className="glass-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
           {/* Required Tick Level */}
-          <div className="inline-flex items-center p-1 rounded-xl bg-[#101216] border border-white/10">
+          <div className="inline-flex items-center p-1 rounded-xl bg-[#09171D] border border-white/10">
             <button
               type="button"
               onClick={() => handleRequirementSwitch('entity')}
@@ -313,7 +313,7 @@ export const ChunkLoaderPage: React.FC = () => {
           </div>
 
           {/* Target Dimension */}
-          <div className="inline-flex items-center p-1 rounded-xl bg-[#101216] border border-white/10">
+          <div className="inline-flex items-center p-1 rounded-xl bg-[#09171D] border border-white/10">
             <button
               type="button"
               onClick={() => setDimension('overworld')}
@@ -343,7 +343,7 @@ export const ChunkLoaderPage: React.FC = () => {
 
         {/* Grid Size Custom Numeric Inputs + Clear */}
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#101216] border border-white/10">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#09171D] border border-white/10">
             <span className="text-[11px] font-mono text-text-muted">
               {isIt ? 'Griglia:' : 'Grid:'}
             </span>
@@ -414,7 +414,7 @@ export const ChunkLoaderPage: React.FC = () => {
               )}
             </div>
 
-            <div className="inline-flex items-center gap-1 bg-[#101216] border border-white/10 rounded-lg px-2 py-1">
+            <div className="inline-flex items-center gap-1 bg-[#09171D] border border-white/10 rounded-lg px-2 py-1">
               <span className="text-[10px] font-mono text-text-muted">X</span>
               <input
                 type="number"
@@ -486,7 +486,7 @@ export const ChunkLoaderPage: React.FC = () => {
 
             <div
               onContextMenu={(e) => e.preventDefault()}
-              className="w-full max-w-full overflow-auto max-h-[600px] bg-[#0D0F14] p-2 rounded-2xl border border-white/[0.08]"
+              className="w-full max-w-full overflow-auto max-h-[600px] bg-[#081419] p-2 rounded-2xl border border-white/[0.08]"
             >
               <div
                 className="mx-auto"
@@ -515,15 +515,15 @@ export const ChunkLoaderPage: React.FC = () => {
                     cz <= activeBoxBounds.maxZ;
 
                   let cellClasses =
-                    'bg-[#131720] border-white/[0.05] text-transparent hover:border-white/25';
+                    'bg-[#0C1F27] border-white/[0.05] text-transparent hover:border-white/25';
 
                   if (placement) {
                     cellClasses =
                       activeOption === 'portal'
                         ? 'bg-purple-500 border-purple-200 text-white font-bold shadow-[0_0_12px_rgba(168,85,247,0.65)] z-10'
                         : activeOption === 'pearl'
-                        ? 'bg-teal-400 border-teal-100 text-[#0B1214] font-bold shadow-[0_0_12px_rgba(45,212,191,0.65)] z-10'
-                        : 'bg-amber-400 border-amber-100 text-[#101216] font-bold shadow-[0_0_12px_rgba(251,191,36,0.65)] z-10';
+                        ? 'bg-teal-400 border-teal-100 text-[#071318] font-bold shadow-[0_0_12px_rgba(45,212,191,0.65)] z-10'
+                        : 'bg-amber-400 border-amber-100 text-[#09171D] font-bold shadow-[0_0_12px_rgba(251,191,36,0.65)] z-10';
                   } else if (isPrimary) {
                     cellClasses = 'bg-emerald-500/30 border-emerald-400/50 text-emerald-200';
                   } else if (isSecondary) {
@@ -575,7 +575,7 @@ export const ChunkLoaderPage: React.FC = () => {
           <div className="pt-2 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
             <div className="flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-1.5 text-accent-cyan">
-                <span className="w-3 h-3 rounded border-2 border-accent-cyan bg-[#131720]" />
+                <span className="w-3 h-3 rounded border-2 border-accent-cyan bg-[#0C1F27]" />
                 {isIt ? 'Seleziona: Drag Sx' : 'Select: Left Drag'}
               </span>
               <span className="inline-flex items-center gap-1.5 text-rose-300">
@@ -669,7 +669,7 @@ export const ChunkLoaderPage: React.FC = () => {
                     aria-label={isIt ? 'Dimensione loader portale' : 'Portal loader size'}
                     value={portalSideInput}
                     onChange={(e) => setPortalSideInput(e.target.value)}
-                    className="w-14 bg-[#101216] border border-white/15 rounded-lg px-2 py-1 text-center text-xs font-mono text-text-primary focus:outline-none focus:border-purple-400"
+                    className="w-14 bg-[#09171D] border border-white/15 rounded-lg px-2 py-1 text-center text-xs font-mono text-text-primary focus:outline-none focus:border-purple-400"
                   />
                   <span className="text-[11px] font-mono text-text-muted">× {portalSide}</span>
                   <button
@@ -746,7 +746,7 @@ export const ChunkLoaderPage: React.FC = () => {
                     aria-label={isIt ? 'Dimensione loader perla' : 'Pearl loader size'}
                     value={pearlSideInput}
                     onChange={(e) => setPearlSideInput(e.target.value)}
-                    className="w-14 bg-[#101216] border border-white/15 rounded-lg px-2 py-1 text-center text-xs font-mono text-text-primary focus:outline-none focus:border-teal-400"
+                    className="w-14 bg-[#09171D] border border-white/15 rounded-lg px-2 py-1 text-center text-xs font-mono text-text-primary focus:outline-none focus:border-teal-400"
                   />
                   <span className="text-[11px] font-mono text-text-muted">× {pearlSide}</span>
                   <button
@@ -819,7 +819,7 @@ export const ChunkLoaderPage: React.FC = () => {
                     aria-label={isIt ? 'Simulation distance del player' : 'Player simulation distance'}
                     value={simDistInput}
                     onChange={(e) => setSimDistInput(e.target.value)}
-                    className="w-16 bg-[#101216] border border-white/15 rounded-lg px-2 py-1 text-center text-xs font-mono text-text-primary focus:outline-none focus:border-amber-400"
+                    className="w-16 bg-[#09171D] border border-white/15 rounded-lg px-2 py-1 text-center text-xs font-mono text-text-primary focus:outline-none focus:border-amber-400"
                   />
                   <span className="text-[11px] font-mono text-text-muted">ch</span>
                   <button
@@ -874,7 +874,7 @@ export const ChunkLoaderPage: React.FC = () => {
             </div>
 
             {selectedChunks.size === 0 ? (
-              <div className="p-4 rounded-xl bg-[#101216]/90 border border-white/[0.07] text-xs text-text-secondary flex items-start gap-2.5">
+              <div className="p-4 rounded-xl bg-[#09171D]/90 border border-white/[0.07] text-xs text-text-secondary flex items-start gap-2.5">
                 <Eraser className="w-4 h-4 text-accent-cyan shrink-0 mt-0.5" />
                 <span>
                   {isIt
@@ -887,7 +887,7 @@ export const ChunkLoaderPage: React.FC = () => {
                 {activeSolution.placements.slice(0, 150).map((p) => (
                   <div
                     key={p.index}
-                    className="p-3 rounded-xl bg-[#101216]/90 border border-white/[0.07] flex items-center justify-between gap-2.5"
+                    className="p-3 rounded-xl bg-[#09171D]/90 border border-white/[0.07] flex items-center justify-between gap-2.5"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span className="px-2 py-1 rounded-lg bg-white/[0.06] border border-white/10 text-xs font-mono font-bold text-text-primary shrink-0">

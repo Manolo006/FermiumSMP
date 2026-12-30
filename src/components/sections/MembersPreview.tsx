@@ -10,7 +10,7 @@ import { useLanguage } from '../../i18n/LanguageContext';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useSiteContent } from '../../context/SiteContentContext';
 import { usePlayerStats } from '../../hooks/usePlayerStats';
-import { Badge } from '../ui/Badge';
+import { SectionHeading } from '../ui/SectionHeading';
 import { MemberCard, type MemberCardOriginRects } from '../ui/MemberCard';
 import { MemberStatsModal } from '../ui/MemberStatsModal';
 import { MemberFormModal } from '../admin/lazyModals';
@@ -132,23 +132,14 @@ export const MembersPreview: React.FC = () => {
   return (
     <section
       id="members"
-      className="relative py-24 sm:py-32 bg-bg-secondary/50 border-t border-white/[0.06]"
+      className="relative py-24 sm:py-28 bg-bg-secondary"
     >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10 text-left">
-          <div className="max-w-xl">
-            <div className="mb-3">
-              <Badge variant="cyan">{t.members.tag}</Badge>
-            </div>
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-heading font-bold tracking-tight text-text-primary">
-              {t.members.title}{' '}
-              <span className="text-accent-cyan">{t.members.titleAccent}</span>
-            </h2>
-            <p className="mt-3 text-sm sm:text-base text-text-secondary leading-relaxed">
-              {t.members.subtitle}
-            </p>
-            <p className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-mono text-text-muted">
+          <div className="max-w-3xl">
+            <SectionHeading title={t.members.title} accent={t.members.titleAccent} subtitle={t.members.subtitle} />
+            <p className="mt-3 inline-flex items-center gap-2 text-sm text-text-muted">
               <BarChart3 className="w-3.5 h-3.5 text-accent-cyan shrink-0" />
               <span>{t.members.clickHint}</span>
             </p>

@@ -386,7 +386,7 @@ export const StaffPage: React.FC = () => {
                   value={emailsInput}
                   onChange={(e) => setEmailsInput(e.target.value)}
                   placeholder="manuelcarpita@gmail.com, altro.account@gmail.com"
-                  className="flex-1 px-4 py-2.5 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm font-mono text-text-primary"
+                  className="flex-1 px-4 py-2.5 rounded-xl bg-[#071318] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm font-mono text-text-primary"
                 />
                 <button
                   type="button"

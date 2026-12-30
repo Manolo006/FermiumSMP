@@ -181,7 +181,7 @@ export const TmcToolsPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="inline-flex items-center p-1 rounded-xl bg-[#101216] border border-white/10 self-start sm:self-auto">
+          <div className="inline-flex items-center p-1 rounded-xl bg-[#09171D] border border-white/10 self-start sm:self-auto">
             <button
               type="button"
               onClick={() => setStackSize(64)}
@@ -234,7 +234,7 @@ export const TmcToolsPage: React.FC = () => {
                 value={rawItemsInput}
                 onChange={(e) => setRawItemsInput(e.target.value)}
                 placeholder={isIt ? 'Es. 17280' : 'e.g. 17280'}
-                className="w-full px-4 py-3 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan focus:outline-none text-lg font-mono text-text-primary tabular-nums mb-3"
+                className="w-full px-4 py-3 rounded-xl bg-[#071318] border border-white/10 focus:border-accent-cyan focus:outline-none text-lg font-mono text-text-primary tabular-nums mb-3"
               />
               {/* Quick TMC Preset Chips */}
               <div className="flex flex-wrap items-center gap-1.5 mb-5">
@@ -258,7 +258,7 @@ export const TmcToolsPage: React.FC = () => {
 
             <div className="space-y-3">
               {/* Breakdown in Shulker + Stack + Item */}
-              <div className="p-4 rounded-xl bg-[#101216]/90 border border-white/[0.07]">
+              <div className="p-4 rounded-xl bg-[#09171D]/90 border border-white/[0.07]">
                 <div className="text-[11px] font-mono uppercase tracking-wider text-text-muted mb-1">
                   {isIt
                     ? 'Scomposizione Shulker Box + Stack + Item'
@@ -278,7 +278,7 @@ export const TmcToolsPage: React.FC = () => {
 
               {/* Breakdown in solo Stack + Item */}
               <div className="grid grid-cols-2 gap-3">
-                <div className="p-3.5 rounded-xl bg-[#101216]/90 border border-white/[0.07]">
+                <div className="p-3.5 rounded-xl bg-[#09171D]/90 border border-white/[0.07]">
                   <div className="text-[11px] font-mono uppercase tracking-wider text-text-muted mb-1">
                     {isIt ? 'Totale in Stack' : 'Total in Stacks'}
                   </div>
@@ -292,7 +292,7 @@ export const TmcToolsPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-[#101216]/90 border border-white/[0.07]">
+                <div className="p-3.5 rounded-xl bg-[#09171D]/90 border border-white/[0.07]">
                   <div className="text-[11px] font-mono uppercase tracking-wider text-text-muted mb-1">
                     {isIt ? 'Shulker / Casse Doppie' : 'Shulkers / Double Chests'}
                   </div>
@@ -333,7 +333,7 @@ export const TmcToolsPage: React.FC = () => {
                     min="0"
                     value={shulkerCountInput}
                     onChange={(e) => setShulkerCountInput(e.target.value)}
-                    className="w-full px-3.5 py-3 rounded-xl bg-[#101216] border border-white/10 focus:border-accent-cyan focus:outline-none text-base font-mono text-text-primary"
+                    className="w-full px-3.5 py-3 rounded-xl bg-[#09171D] border border-white/10 focus:border-accent-cyan focus:outline-none text-base font-mono text-text-primary"
                   />
                 </div>
 
@@ -347,7 +347,7 @@ export const TmcToolsPage: React.FC = () => {
                     min="0"
                     value={stackCountInput}
                     onChange={(e) => setStackCountInput(e.target.value)}
-                    className="w-full px-3.5 py-3 rounded-xl bg-[#101216] border border-white/10 focus:border-accent-cyan focus:outline-none text-base font-mono text-text-primary"
+                    className="w-full px-3.5 py-3 rounded-xl bg-[#09171D] border border-white/10 focus:border-accent-cyan focus:outline-none text-base font-mono text-text-primary"
                   />
                 </div>
 
@@ -361,14 +361,14 @@ export const TmcToolsPage: React.FC = () => {
                     min="0"
                     value={looseItemsInput}
                     onChange={(e) => setLooseItemsInput(e.target.value)}
-                    className="w-full px-3.5 py-3 rounded-xl bg-[#101216] border border-white/10 focus:border-accent-cyan focus:outline-none text-base font-mono text-text-primary"
+                    className="w-full px-3.5 py-3 rounded-xl bg-[#09171D] border border-white/10 focus:border-accent-cyan focus:outline-none text-base font-mono text-text-primary"
                   />
                 </div>
               </div>
             </div>
 
             <div className="space-y-3">
-              <div className="p-4 rounded-xl bg-[#101216]/90 border border-white/[0.07]">
+              <div className="p-4 rounded-xl bg-[#09171D]/90 border border-white/[0.07]">
                 <div className="text-[11px] font-mono uppercase tracking-wider text-text-muted mb-1">
                   {isIt ? 'Totale Complessivo Item' : 'Exact Total Items'}
                 </div>
@@ -378,7 +378,7 @@ export const TmcToolsPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-[#101216]/90 border border-white/[0.07] flex items-center justify-between">
+              <div className="p-3.5 rounded-xl bg-[#09171D]/90 border border-white/[0.07] flex items-center justify-between">
                 <span className="text-xs font-mono text-text-muted">
                   {isIt ? 'Equivalente in Stack:' : 'Equivalent in Stacks:'}
                 </span>
@@ -409,7 +409,7 @@ export const TmcToolsPage: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-5">
               {/* Overworld Box */}
-              <div className="p-4 rounded-xl bg-[#101216]/90 border border-emerald-500/25">
+              <div className="p-4 rounded-xl bg-[#09171D]/90 border border-emerald-500/25">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-xs font-mono uppercase tracking-wider text-emerald-400 font-semibold">
                     Overworld (×8)
@@ -471,7 +471,7 @@ export const TmcToolsPage: React.FC = () => {
               </div>
 
               {/* Nether Box */}
-              <div className="p-4 rounded-xl bg-[#101216]/90 border border-red-500/25">
+              <div className="p-4 rounded-xl bg-[#09171D]/90 border border-red-500/25">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-xs font-mono uppercase tracking-wider text-red-400 font-semibold">
                     Nether (÷8)
@@ -535,7 +535,7 @@ export const TmcToolsPage: React.FC = () => {
 
             {/* Chunk & Region File Info */}
             <div className="grid grid-cols-2 gap-3">
-              <div className="p-3.5 rounded-xl bg-[#101216]/90 border border-white/[0.07]">
+              <div className="p-3.5 rounded-xl bg-[#09171D]/90 border border-white/[0.07]">
                 <span className="text-[11px] font-mono uppercase tracking-wider text-text-muted block mb-1">
                   {isIt ? 'Coordinate Chunk (Overworld)' : 'Chunk Coordinates (Overworld)'}
                 </span>
@@ -543,7 +543,7 @@ export const TmcToolsPage: React.FC = () => {
                   Chunk [{chunkX}, {chunkZ}]
                 </span>
               </div>
-              <div className="p-3.5 rounded-xl bg-[#101216]/90 border border-white/[0.07]">
+              <div className="p-3.5 rounded-xl bg-[#09171D]/90 border border-white/[0.07]">
                 <span className="text-[11px] font-mono uppercase tracking-wider text-text-muted block mb-1">
                   {isIt ? 'File Regione (.mca)' : 'Region File (.mca)'}
                 </span>
@@ -574,12 +574,12 @@ export const TmcToolsPage: React.FC = () => {
                 step="1000"
                 value={itemsPerHourInput}
                 onChange={(e) => setItemsPerHourInput(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl bg-[#101216] border border-white/10 focus:border-accent-cyan focus:outline-none text-lg font-mono text-text-primary mb-5"
+                className="w-full px-4 py-3 rounded-xl bg-[#09171D] border border-white/10 focus:border-accent-cyan focus:outline-none text-lg font-mono text-text-primary mb-5"
               />
             </div>
 
             <div className="space-y-2.5">
-              <div className="p-3.5 rounded-xl bg-[#101216]/90 border border-white/[0.07] flex items-center justify-between">
+              <div className="p-3.5 rounded-xl bg-[#09171D]/90 border border-white/[0.07] flex items-center justify-between">
                 <span className="text-xs font-mono text-text-secondary">
                   Hopper Speed (9.000/h):
                 </span>
@@ -588,7 +588,7 @@ export const TmcToolsPage: React.FC = () => {
                 </span>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-[#101216]/90 border border-white/[0.07] flex items-center justify-between">
+              <div className="p-3.5 rounded-xl bg-[#09171D]/90 border border-white/[0.07] flex items-center justify-between">
                 <span className="text-xs font-mono text-text-secondary">
                   {isIt ? 'Shulker Box / Ora:' : 'Shulker Boxes / Hour:'}
                 </span>
@@ -597,7 +597,7 @@ export const TmcToolsPage: React.FC = () => {
                 </span>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-[#101216]/90 border border-white/[0.07] flex items-center justify-between">
+              <div className="p-3.5 rounded-xl bg-[#09171D]/90 border border-white/[0.07] flex items-center justify-between">
                 <span className="text-xs font-mono text-text-secondary">
                   {isIt ? 'Loader minimi (1x / 2x / 4x):' : 'Min Loaders (1x / 2x / 4x):'}
                 </span>

@@ -67,7 +67,7 @@ export const ToolsSubNav: React.FC = () => {
         aria-label={t.nav.tools}
         className="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto no-scrollbar"
       >
-        <div className="inline-flex items-center gap-1 p-1.5 rounded-2xl bg-[#11161F]/85 border border-white/10 backdrop-blur-md min-w-max">
+        <div className="inline-flex items-center gap-1 p-1.5 rounded-2xl bg-[#0C1D24]/85 border border-white/10 backdrop-blur-md min-w-max">
           {items.map((item) => {
             const Icon = item.icon;
             return (

@@ -32,7 +32,7 @@ export const PlaceholderSurface: React.FC<PlaceholderSurfaceProps> = ({
 
   return (
     <div
-      className={`relative w-full h-full flex flex-col items-center justify-center p-6 text-center overflow-hidden bg-[#10151E] pattern-dots select-none ${className}`}
+      className={`relative w-full h-full flex flex-col items-center justify-center p-6 text-center overflow-hidden bg-[#0B1C23] pattern-dots select-none ${className}`}
     >
       {/* Subtle radial ambient wash */}
       <div

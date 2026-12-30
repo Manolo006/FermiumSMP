@@ -184,7 +184,7 @@ const SchematicCard: React.FC<SchematicCardProps> = ({
                 onOpenLightbox(item, validManual, safeIdx, clickMode);
               }
             }}
-            className="aspect-[16/10] w-full rounded-xl overflow-hidden border border-white/10 mb-4 relative bg-[#0D1015] cursor-pointer group/preview focus:outline-none focus:ring-2 focus:ring-accent-cyan/60"
+            className="aspect-[16/10] w-full rounded-xl overflow-hidden border border-white/10 mb-4 relative bg-[#08151A] cursor-pointer group/preview focus:outline-none focus:ring-2 focus:ring-accent-cyan/60"
           >
             <img
               src={displaySrc}
@@ -198,7 +198,7 @@ const SchematicCard: React.FC<SchematicCardProps> = ({
               className="w-full h-full object-cover transition-transform duration-500 group-hover/preview:scale-105"
             />
 
-            <div className="absolute inset-0 bg-gradient-to-t from-[#101216]/75 via-transparent to-[#101216]/25 pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#09171D]/75 via-transparent to-[#09171D]/25 pointer-events-none" />
 
             {/* Top Badges */}
             <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2 pointer-events-none">
@@ -207,18 +207,18 @@ const SchematicCard: React.FC<SchematicCardProps> = ({
               </div>
               <div className="flex items-center gap-1.5">
                 {hasPhotoGallery && validManual.length > 1 && (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-mono text-white px-2 py-0.5 rounded-md bg-[#101216]/80 backdrop-blur-md border border-white/15">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-mono text-white px-2 py-0.5 rounded-md bg-[#09171D]/80 backdrop-blur-md border border-white/15">
                     <Images className="w-3 h-3 text-accent-cyan" />
                     {safeIdx + 1}/{validManual.length}
                   </span>
                 )}
                 {!hasPhotoGallery && (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-mono text-sky-300 px-2 py-0.5 rounded-md bg-[#101216]/85 backdrop-blur-md border border-sky-400/25">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-mono text-sky-300 px-2 py-0.5 rounded-md bg-[#09171D]/85 backdrop-blur-md border border-sky-400/25">
                     ISO 3D
                   </span>
                 )}
                 {item.size && (
-                  <span className="text-[11px] font-mono text-white/90 px-2 py-0.5 rounded-md bg-[#101216]/80 backdrop-blur-md border border-white/15">
+                  <span className="text-[11px] font-mono text-white/90 px-2 py-0.5 rounded-md bg-[#09171D]/80 backdrop-blur-md border border-white/15">
                     {item.size}
                   </span>
                 )}
@@ -231,7 +231,7 @@ const SchematicCard: React.FC<SchematicCardProps> = ({
                   type="button"
                   onClick={(e) => stepImage(e, -1)}
                   aria-label={isIt ? 'Immagine precedente' : 'Previous image'}
-                  className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg bg-[#101216]/75 border border-white/15 text-white/85 hover:text-white hover:border-accent-cyan/60 opacity-0 group-hover/preview:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
+                  className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg bg-[#09171D]/75 border border-white/15 text-white/85 hover:text-white hover:border-accent-cyan/60 opacity-0 group-hover/preview:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
@@ -239,7 +239,7 @@ const SchematicCard: React.FC<SchematicCardProps> = ({
                   type="button"
                   onClick={(e) => stepImage(e, 1)}
                   aria-label={isIt ? 'Immagine successiva' : 'Next image'}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg bg-[#101216]/75 border border-white/15 text-white/85 hover:text-white hover:border-accent-cyan/60 opacity-0 group-hover/preview:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg bg-[#09171D]/75 border border-white/15 text-white/85 hover:text-white hover:border-accent-cyan/60 opacity-0 group-hover/preview:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -247,13 +247,13 @@ const SchematicCard: React.FC<SchematicCardProps> = ({
             )}
 
             {/* Zoom Hint */}
-            <div className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[#101216]/80 border border-white/15 text-[11px] font-mono text-white/85 opacity-0 group-hover/preview:opacity-100 transition-opacity pointer-events-none">
+            <div className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[#09171D]/80 border border-white/15 text-[11px] font-mono text-white/85 opacity-0 group-hover/preview:opacity-100 transition-opacity pointer-events-none">
               <ZoomIn className="w-3.5 h-3.5 text-accent-cyan" />
               <span>{hasPhotoGallery ? (isIt ? 'Ingrandisci' : 'Zoom') : (isIt ? 'Vista 3D' : '3D View')}</span>
             </div>
           </div>
         ) : isoLoading ? (
-          <div className="aspect-[16/10] w-full rounded-xl overflow-hidden border border-white/10 mb-4 relative bg-[#0D1015] flex flex-col items-center justify-center gap-2">
+          <div className="aspect-[16/10] w-full rounded-xl overflow-hidden border border-white/10 mb-4 relative bg-[#08151A] flex flex-col items-center justify-center gap-2">
             <Box className="w-6 h-6 text-accent-cyan animate-pulse" />
             <span className="text-[11px] font-mono text-text-muted">
               {isIt ? 'Rendering isometrico...' : 'Rendering isometric view...'}
@@ -510,7 +510,7 @@ const SchematicLightbox: React.FC<SchematicLightboxProps> = ({
       aria-modal="true"
       aria-label={item.name}
       tabIndex={-1}
-      className="outline-none fixed inset-0 z-50 flex items-center justify-center bg-[#0B0D10]/92 backdrop-blur-2xl p-3 sm:p-6"
+      className="outline-none fixed inset-0 z-50 flex items-center justify-center bg-[#061115]/92 backdrop-blur-2xl p-3 sm:p-6"
       onClick={onClose}
     >
       {/* Top Bar */}
@@ -652,7 +652,7 @@ const SchematicLightbox: React.FC<SchematicLightboxProps> = ({
               onTouchEnd={() => {
                 dragRef.current.active = false;
               }}
-              className="w-full h-[54vh] sm:h-[62vh] rounded-xl overflow-hidden bg-[#0D1015] border border-white/10 relative select-none touch-none cursor-grab active:cursor-grabbing flex items-center justify-center"
+              className="w-full h-[54vh] sm:h-[62vh] rounded-xl overflow-hidden bg-[#08151A] border border-white/10 relative select-none touch-none cursor-grab active:cursor-grabbing flex items-center justify-center"
             >
               {parsed ? (
                 <canvas ref={canvasRef} className="w-full h-full block" />
@@ -673,7 +673,7 @@ const SchematicLightbox: React.FC<SchematicLightboxProps> = ({
                 onTouchStart={(e) => e.stopPropagation()}
                 className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none"
               >
-                <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#101216]/85 backdrop-blur-md border border-white/15 pointer-events-auto">
+                <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#09171D]/85 backdrop-blur-md border border-white/15 pointer-events-auto">
                   {ROTATION_LABELS.map((label, rIdx) => (
                     <button
                       key={label}
@@ -699,7 +699,7 @@ const SchematicLightbox: React.FC<SchematicLightboxProps> = ({
                 </div>
 
                 {parsed && parsed.sizeY > 1 && (
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#101216]/85 backdrop-blur-md border border-white/15 pointer-events-auto">
+                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#09171D]/85 backdrop-blur-md border border-white/15 pointer-events-auto">
                     <Layers className="w-3.5 h-3.5 text-accent-cyan shrink-0" />
                     <span className="text-[11px] font-mono text-text-secondary">Y</span>
                     <input
@@ -717,7 +717,7 @@ const SchematicLightbox: React.FC<SchematicLightboxProps> = ({
                   </div>
                 )}
 
-                <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#101216]/85 backdrop-blur-md border border-white/15 pointer-events-auto">
+                <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#09171D]/85 backdrop-blur-md border border-white/15 pointer-events-auto">
                   <button
                     type="button"
                     onClick={() => setZoom((z) => Math.max(0.5, Number((z / 1.4).toFixed(2))))}
@@ -754,7 +754,7 @@ const SchematicLightbox: React.FC<SchematicLightboxProps> = ({
             </div>
           </div>
         ) : (
-          <div className="w-full rounded-xl overflow-hidden bg-[#0B0D10] flex items-center justify-center">
+          <div className="w-full rounded-xl overflow-hidden bg-[#061115] flex items-center justify-center">
             <img
               src={currentPhotoSrc}
               alt={item.name}

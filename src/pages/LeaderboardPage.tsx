@@ -180,7 +180,7 @@ const PlayerBustAvatar: React.FC<{
   const src = candidates[idx];
   return (
     <div
-      className={`${sizeClass} rounded-xl bg-[#0D1219] border border-white/10 overflow-hidden flex items-end justify-center shrink-0 ${className}`}
+      className={`${sizeClass} rounded-xl bg-[#09171D] border border-white/10 overflow-hidden flex items-end justify-center shrink-0 ${className}`}
     >
       {src ? (
         <img
@@ -385,14 +385,6 @@ export const LeaderboardPage: React.FC = () => {
   return (
     <section className="relative min-h-screen pt-28 pb-24 overflow-hidden">
       {/* Background atmosphere matching main Fermium design system */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[520px] ambient-hero-glow"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[420px] tech-grid-fade opacity-75"
-      />
 
       <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         {/* Top bar + Title */}
@@ -515,7 +507,7 @@ export const LeaderboardPage: React.FC = () => {
                 value={playerSearch}
                 onChange={(e) => handlePlayerSearchChange(e.target.value)}
                 placeholder={isIt ? 'Cerca giocatore...' : 'Filter player...'}
-                className="w-full pl-10 pr-8 py-2 rounded-xl bg-[#0D1219]/90 border border-white/10 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent-cyan/60 transition-colors"
+                className="w-full pl-10 pr-8 py-2 rounded-xl bg-[#09171D]/90 border border-white/10 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent-cyan/60 transition-colors"
               />
               {playerSearch && (
                 <button
@@ -657,7 +649,7 @@ export const LeaderboardPage: React.FC = () => {
                               ? 'Cerca blocco (es. piston, deepslate)...'
                               : 'Search block (e.g. piston, stone)...'
                         }
-                        className="w-full pl-9 pr-8 py-2 rounded-xl bg-[#0D1219]/90 border border-white/10 text-xs font-mono text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent-cyan/60"
+                        className="w-full pl-9 pr-8 py-2 rounded-xl bg-[#09171D]/90 border border-white/10 text-xs font-mono text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent-cyan/60"
                       />
                       {assetSearch && (
                         <button
@@ -686,7 +678,7 @@ export const LeaderboardPage: React.FC = () => {
                             className={`flex items-center gap-2.5 p-2 rounded-xl border text-left transition-[background-color,border-color,transform] duration-150 cursor-pointer active:scale-[0.97] ${
                               isSelected
                                 ? 'bg-accent-cyan/15 border-accent-cyan/55 shadow-[0_0_16px_rgba(34,211,238,0.16)]'
-                                : 'bg-[#0D1219]/75 border-white/[0.08] hover:border-white/20 hover:bg-white/[0.05]'
+                                : 'bg-[#09171D]/75 border-white/[0.08] hover:border-white/20 hover:bg-white/[0.05]'
                             }`}
                           >
                             {mode === 'killed_mob' ? (
@@ -849,7 +841,7 @@ export const LeaderboardPage: React.FC = () => {
                     name={row.entry.member.name}
                     uuid={row.entry.member.uuid}
                     sizeClass={isFirst ? 'w-24 h-24' : 'w-20 h-20'}
-                    className="mb-3 bg-[#0B0F14]/90"
+                    className="mb-3 bg-[#071318]/90"
                   />
 
                   <div className="font-pixel text-base sm:text-lg text-text-primary tracking-tight">

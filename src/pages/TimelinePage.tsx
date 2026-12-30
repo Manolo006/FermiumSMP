@@ -546,14 +546,6 @@ export const TimelinePage: React.FC = () => {
 
   return (
     <div className="min-h-screen pt-28 pb-24 bg-bg-main relative overflow-hidden">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[440px] ambient-hero-glow"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[360px] tech-grid-fade opacity-65"
-      />
 
       <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 text-left">
         {/* Editorial Header */}
@@ -594,9 +586,9 @@ export const TimelinePage: React.FC = () => {
         )}
 
         {/* Interactive Cursor-Anchored Timeline Stage */}
-        <div className="rounded-2xl bg-[#0B1018]/90 border border-white/[0.08] overflow-hidden isolate shadow-glass">
+        <div className="rounded-2xl bg-[#08151B]/90 border border-white/[0.08] overflow-hidden isolate shadow-glass">
           {/* Quiet Utility Bar */}
-          <div className="px-4 sm:px-6 py-3 border-b border-white/[0.06] flex flex-wrap items-center justify-between gap-3 bg-[#090D14]/80">
+          <div className="px-4 sm:px-6 py-3 border-b border-white/[0.06] flex flex-wrap items-center justify-between gap-3 bg-[#071216]/80">
             <div className="flex items-center gap-4 text-xs font-mono">
               <span className="text-text-primary font-semibold tabular-nums">
                 Day {viewStartDay} — Day {viewEndDay}
@@ -622,7 +614,7 @@ export const TimelinePage: React.FC = () => {
                 </button>
               )}
 
-              <div className="flex items-center gap-1.5 rounded-xl bg-[#070A0F] border border-white/10 px-2 py-1">
+              <div className="flex items-center gap-1.5 rounded-xl bg-[#050D11] border border-white/10 px-2 py-1">
                 <button
                   type="button"
                   onClick={() => zoomAt(visibleSpan * 1.4, resolveAnchorRatio())}
@@ -678,7 +670,7 @@ export const TimelinePage: React.FC = () => {
                 style={{ left: `${hoverInfo.xPx}px` }}
                 className="pointer-events-none absolute top-5 bottom-8 w-px bg-accent-cyan/25"
               >
-                <span className="absolute top-0 -translate-x-1/2 px-1.5 py-0.5 rounded bg-[#070A0F]/90 border border-accent-cyan/35 text-[10px] font-mono text-accent-cyan tabular-nums whitespace-nowrap">
+                <span className="absolute top-0 -translate-x-1/2 px-1.5 py-0.5 rounded bg-[#050D11]/90 border border-accent-cyan/35 text-[10px] font-mono text-accent-cyan tabular-nums whitespace-nowrap">
                   Day {hoverInfo.day}
                 </span>
               </div>
@@ -692,7 +684,7 @@ export const TimelinePage: React.FC = () => {
                   style={{ left: `${dayToPx(currentWorldDay)}px` }}
                   className="pointer-events-none absolute top-5 bottom-8 w-px bg-white/15"
                 >
-                  <span className="absolute bottom-0 -translate-x-1/2 px-2 py-0.5 rounded bg-[#070A0F] border border-white/15 text-[10px] font-mono text-text-secondary whitespace-nowrap tabular-nums">
+                  <span className="absolute bottom-0 -translate-x-1/2 px-2 py-0.5 rounded bg-[#050D11] border border-white/15 text-[10px] font-mono text-text-secondary whitespace-nowrap tabular-nums">
                     {isIt ? `Oggi · D${currentWorldDay}` : `Today · D${currentWorldDay}`}
                   </span>
                 </div>
@@ -741,13 +733,13 @@ export const TimelinePage: React.FC = () => {
                   >
                     {event.isMajor ? (
                       <span
-                        className={`block w-3.5 h-3.5 rotate-45 rounded-[2px] border-2 border-[#070A0F] bg-yellow-400 shadow-[0_0_12px_rgba(250,204,21,0.65)] ${
+                        className={`block w-3.5 h-3.5 rotate-45 rounded-[2px] border-2 border-[#050D11] bg-yellow-400 shadow-[0_0_12px_rgba(250,204,21,0.65)] ${
                           isSelected ? 'ring-2 ring-yellow-300/60' : ''
                         }`}
                       />
                     ) : (
                       <span
-                        className={`block w-2.5 h-2.5 rounded-full border-2 border-[#070A0F] bg-accent-cyan ${
+                        className={`block w-2.5 h-2.5 rounded-full border-2 border-[#050D11] bg-accent-cyan ${
                           isSelected ? 'ring-2 ring-accent-cyan/60' : ''
                         }`}
                       />
@@ -757,7 +749,7 @@ export const TimelinePage: React.FC = () => {
                       <span
                         className={`absolute ${
                           side === 'top' ? '-top-5' : 'top-5'
-                        } left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded bg-[#070A0F]/95 border border-white/15 group-hover/pin:border-accent-cyan/60 text-[11px] font-mono text-text-secondary group-hover/pin:text-white tabular-nums whitespace-nowrap`}
+                        } left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded bg-[#050D11]/95 border border-white/15 group-hover/pin:border-accent-cyan/60 text-[11px] font-mono text-text-secondary group-hover/pin:text-white tabular-nums whitespace-nowrap`}
                       >
                         D{event.day}
                       </span>
@@ -790,7 +782,7 @@ export const TimelinePage: React.FC = () => {
                             ? { bottom: `calc(50% + ${stemHeight}px)` }
                             : { top: `calc(50% + ${stemHeight}px)` }),
                         }}
-                        className={`group/card absolute -translate-x-1/2 h-[88px] rounded-xl overflow-hidden isolate bg-[#070A10] text-left transition-[transform,box-shadow] duration-150 cursor-pointer active:scale-[0.97] ${
+                        className={`group/card absolute -translate-x-1/2 h-[88px] rounded-xl overflow-hidden isolate bg-[#060E11] text-left transition-[transform,box-shadow] duration-150 cursor-pointer active:scale-[0.97] ${
                           event.isMajor
                             ? isSelected
                               ? 'ring-2 ring-inset ring-yellow-400 shadow-[0_0_24px_-4px_rgba(250,204,21,0.45)] z-30'
@@ -813,13 +805,13 @@ export const TimelinePage: React.FC = () => {
 
                         <div
                           aria-hidden="true"
-                          className="absolute inset-0 bg-gradient-to-t from-[#05080D]/95 via-[#05080D]/40 to-transparent"
+                          className="absolute inset-0 bg-gradient-to-t from-[#040B0E]/95 via-[#040B0E]/40 to-transparent"
                         />
 
                         <div className="relative h-full p-2.5 flex flex-col justify-between">
                           <div className="flex items-center justify-between gap-1">
                             <span
-                              className={`px-1.5 py-0.5 rounded bg-[#06090E]/85 border text-[11px] font-mono font-semibold tabular-nums ${
+                              className={`px-1.5 py-0.5 rounded bg-[#050C0F]/85 border text-[11px] font-mono font-semibold tabular-nums ${
                                 event.isMajor
                                   ? 'border-yellow-400/50 text-yellow-300'
                                   : 'border-accent-cyan/45 text-accent-cyan'
@@ -829,7 +821,7 @@ export const TimelinePage: React.FC = () => {
                             </span>
 
                             {event.versionTag && (
-                              <span className="px-1.5 py-0.5 rounded bg-yellow-400 text-[#070A0F] text-[11px] font-mono font-bold">
+                              <span className="px-1.5 py-0.5 rounded bg-yellow-400 text-[#050D11] text-[11px] font-mono font-bold">
                                 v{event.versionTag}
                               </span>
                             )}
@@ -862,7 +854,7 @@ export const TimelinePage: React.FC = () => {
 
         {/* IMMERSIVE SPOTLIGHT + ARCHIVE OR CLEAN EMPTY STATE */}
         {timeline.length === 0 ? (
-          <div className="rounded-2xl bg-[#0B1018]/85 border border-white/[0.08] px-6 py-12 text-center space-y-3">
+          <div className="rounded-2xl bg-[#08151B]/85 border border-white/[0.08] px-6 py-12 text-center space-y-3">
             <h2 className="text-lg font-heading font-semibold text-text-primary">
               {isIt ? 'Nessuna tappa pubblicata' : 'No milestones published yet'}
             </h2>
@@ -893,7 +885,7 @@ export const TimelinePage: React.FC = () => {
           <>
             {/* Immersive Widescreen Spotlight */}
             {activeEvent && (
-              <div className="relative rounded-2xl overflow-hidden isolate aspect-[16/9] sm:aspect-[21/9] min-h-[260px] bg-[#080C12] ring-1 ring-inset ring-white/10 shadow-glass">
+              <div className="relative rounded-2xl overflow-hidden isolate aspect-[16/9] sm:aspect-[21/9] min-h-[260px] bg-[#061014] ring-1 ring-inset ring-white/10 shadow-glass">
                 {activeEvent.imageUrl ? (
                   <img
                     src={activeEvent.imageUrl}
@@ -910,7 +902,7 @@ export const TimelinePage: React.FC = () => {
 
                 <div
                   aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-[#06090F] via-[#06090F]/45 to-[#06090F]/20"
+                  className="absolute inset-0 bg-gradient-to-t from-[#050D10] via-[#050D10]/45 to-[#050D10]/20"
                 />
 
                 {/* Top Bar: Day Pill + Top-Right Navigation */}
@@ -918,7 +910,7 @@ export const TimelinePage: React.FC = () => {
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
-                        className={`px-2.5 py-1 rounded-lg bg-[#06090F]/85 border text-xs font-mono font-semibold tabular-nums ${
+                        className={`px-2.5 py-1 rounded-lg bg-[#050D10]/85 border text-xs font-mono font-semibold tabular-nums ${
                           activeEvent.isMajor
                             ? 'border-yellow-400/55 text-yellow-300'
                             : 'border-accent-cyan/45 text-accent-cyan'
@@ -928,12 +920,12 @@ export const TimelinePage: React.FC = () => {
                       </span>
 
                       {activeEvent.versionTag && (
-                        <span className="px-2.5 py-1 rounded-lg bg-yellow-400 text-[#06090F] text-xs font-mono font-bold">
+                        <span className="px-2.5 py-1 rounded-lg bg-yellow-400 text-[#050D10] text-xs font-mono font-bold">
                           v{activeEvent.versionTag}
                         </span>
                       )}
 
-                      <span className="px-2.5 py-1 rounded-lg bg-[#06090F]/80 border border-white/10 text-xs font-mono text-text-secondary">
+                      <span className="px-2.5 py-1 rounded-lg bg-[#050D10]/80 border border-white/10 text-xs font-mono text-text-secondary">
                         {formatTimelineDate(activeEvent.dateIso, isIt)}
                       </span>
                     </div>
@@ -947,7 +939,7 @@ export const TimelinePage: React.FC = () => {
                           if (prev) setSelectedId(prev.id);
                         }}
                         aria-label={isIt ? 'Tappa precedente' : 'Previous event'}
-                        className="p-2 rounded-xl bg-[#06090F]/80 hover:bg-[#06090F] border border-white/15 text-text-secondary hover:text-white disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed transition-colors"
+                        className="p-2 rounded-xl bg-[#050D10]/80 hover:bg-[#050D10] border border-white/15 text-text-secondary hover:text-white disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed transition-colors"
                       >
                         <ChevronLeft className="w-4 h-4" />
                       </button>
@@ -960,7 +952,7 @@ export const TimelinePage: React.FC = () => {
                           if (next) setSelectedId(next.id);
                         }}
                         aria-label={isIt ? 'Tappa successiva' : 'Next event'}
-                        className="p-2 rounded-xl bg-[#06090F]/80 hover:bg-[#06090F] border border-white/15 text-text-secondary hover:text-white disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed transition-colors"
+                        className="p-2 rounded-xl bg-[#050D10]/80 hover:bg-[#050D10] border border-white/15 text-text-secondary hover:text-white disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed transition-colors"
                       >
                         <ChevronRight className="w-4 h-4" />
                       </button>
@@ -970,7 +962,7 @@ export const TimelinePage: React.FC = () => {
                         onClick={() => focusDay(activeEvent.day)}
                         aria-label={isIt ? 'Centra sulla timeline' : 'Focus on timeline'}
                         title={isIt ? 'Centra sulla timeline' : 'Focus on timeline'}
-                        className="p-2 rounded-xl bg-[#06090F]/80 hover:bg-[#06090F] border border-accent-cyan/40 text-accent-cyan cursor-pointer transition-colors"
+                        className="p-2 rounded-xl bg-[#050D10]/80 hover:bg-[#050D10] border border-accent-cyan/40 text-accent-cyan cursor-pointer transition-colors"
                       >
                         <Crosshair className="w-4 h-4" />
                       </button>
@@ -984,7 +976,7 @@ export const TimelinePage: React.FC = () => {
                               setModalOpen(true);
                             }}
                             aria-label={isIt ? 'Modifica' : 'Edit'}
-                            className="p-2 rounded-xl bg-[#06090F]/80 hover:bg-[#06090F] border border-white/15 text-text-secondary hover:text-accent-cyan cursor-pointer transition-colors"
+                            className="p-2 rounded-xl bg-[#050D10]/80 hover:bg-[#050D10] border border-white/15 text-text-secondary hover:text-accent-cyan cursor-pointer transition-colors"
                           >
                             <Pencil className="w-4 h-4" />
                           </button>
@@ -992,7 +984,7 @@ export const TimelinePage: React.FC = () => {
                             type="button"
                             onClick={() => handleDelete(activeEvent)}
                             aria-label={isIt ? 'Elimina' : 'Delete'}
-                            className="p-2 rounded-xl bg-[#06090F]/80 hover:bg-[#06090F] border border-white/15 text-text-secondary hover:text-white cursor-pointer transition-colors"
+                            className="p-2 rounded-xl bg-[#050D10]/80 hover:bg-[#050D10] border border-white/15 text-text-secondary hover:text-white cursor-pointer transition-colors"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -1030,7 +1022,7 @@ export const TimelinePage: React.FC = () => {
                 </span>
 
                 {hasBothMajorAndRegular && (
-                  <div className="inline-flex items-center p-0.5 rounded-xl bg-[#0B1018] border border-white/10 text-xs font-mono">
+                  <div className="inline-flex items-center p-0.5 rounded-xl bg-[#08151B] border border-white/10 text-xs font-mono">
                     <button
                       type="button"
                       onClick={() => setFilterMode('all')}
@@ -1047,7 +1039,7 @@ export const TimelinePage: React.FC = () => {
                       onClick={() => setFilterMode('major')}
                       className={`px-3 py-1 rounded-lg transition-colors cursor-pointer ${
                         filterMode === 'major'
-                          ? 'bg-yellow-400 text-[#06090F] font-semibold'
+                          ? 'bg-yellow-400 text-[#050D10] font-semibold'
                           : 'text-text-secondary hover:text-white'
                       }`}
                     >
@@ -1073,7 +1065,7 @@ export const TimelinePage: React.FC = () => {
                         setSelectedId(ev.id);
                         focusDay(ev.day);
                       }}
-                      className={`group relative flex flex-col justify-end text-left w-full aspect-[16/10] rounded-2xl overflow-hidden isolate bg-[#080C12] transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 cursor-pointer active:scale-[0.98] ${
+                      className={`group relative flex flex-col justify-end text-left w-full aspect-[16/10] rounded-2xl overflow-hidden isolate bg-[#061014] transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 cursor-pointer active:scale-[0.98] ${
                         isSelected
                           ? ev.isMajor
                             ? 'ring-2 ring-inset ring-yellow-400 shadow-[0_0_24px_-6px_rgba(250,204,21,0.35)]'
@@ -1094,13 +1086,13 @@ export const TimelinePage: React.FC = () => {
 
                       <div
                         aria-hidden="true"
-                        className="absolute inset-0 bg-gradient-to-t from-[#05080D]/95 via-[#05080D]/40 to-transparent"
+                        className="absolute inset-0 bg-gradient-to-t from-[#040B0E]/95 via-[#040B0E]/40 to-transparent"
                       />
 
                       <div className="relative z-10 h-full p-4 flex flex-col justify-between">
                         <div className="flex items-center justify-between gap-2">
                           <span
-                            className={`px-2 py-0.5 rounded-md bg-[#06090E]/85 border text-[11px] font-mono font-semibold tabular-nums ${
+                            className={`px-2 py-0.5 rounded-md bg-[#050C0F]/85 border text-[11px] font-mono font-semibold tabular-nums ${
                               ev.isMajor
                                 ? 'border-yellow-400/50 text-yellow-300'
                                 : 'border-accent-cyan/45 text-accent-cyan'
@@ -1110,7 +1102,7 @@ export const TimelinePage: React.FC = () => {
                           </span>
 
                           {ev.versionTag && (
-                            <span className="px-2 py-0.5 rounded-md bg-yellow-400 text-[#06090F] text-[10px] font-mono font-bold">
+                            <span className="px-2 py-0.5 rounded-md bg-yellow-400 text-[#050D10] text-[10px] font-mono font-bold">
                               v{ev.versionTag}
                             </span>
                           )}

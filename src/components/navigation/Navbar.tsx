@@ -154,7 +154,7 @@ export const Navbar: React.FC = () => {
     }`;
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-40 px-4 sm:px-6 lg:px-8 pt-4">
+    <header className="fixed top-0 left-0 right-0 z-40">
       {/* Skip to content link for keyboard accessibility */}
       <a
         href="#main-content"
@@ -172,26 +172,26 @@ export const Navbar: React.FC = () => {
 
       <div
         ref={navContainerRef}
-        className={`relative max-w-6xl mx-auto rounded-2xl transition-[background-color,border-color,padding,box-shadow] duration-200 px-4 sm:px-6 ${
+        className={`relative border-b transition-[background-color,border-color] duration-200 px-4 sm:px-6 lg:px-8 py-3 ${
           mobileMenuOpen
-            ? 'bg-[#0C1119]/95 backdrop-blur-2xl border border-white/15 shadow-[0_24px_56px_-12px_rgba(2,6,14,0.85)] py-3.5'
+            ? 'bg-bg-main border-white/10'
             : isScrolled
-              ? 'glass-nav py-3'
-              : 'bg-[#0B0F14]/70 backdrop-blur-md border border-white/[0.07] py-3.5'
+              ? 'bg-bg-main/95 border-white/10'
+              : 'bg-transparent border-transparent'
         }`}
       >
         {/* Subtle Cyan Reading Progress Line */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 left-4 right-4 h-[1.5px] overflow-hidden rounded-full"
+          className="pointer-events-none absolute -bottom-px inset-x-0 h-0.5 overflow-hidden"
         >
           <div
             ref={progressRef}
-            className="h-full opacity-0 bg-gradient-to-r from-accent-cyan-deep via-accent-cyan to-accent-cyan-hover origin-left transition-opacity duration-200"
+            className="h-full opacity-0 bg-accent-cyan origin-left transition-opacity duration-200"
           />
         </div>
 
-        <div className="flex items-center justify-between">
+        <div className="max-w-[76rem] mx-auto flex items-center justify-between">
           {/* Logo */}
           <button
             type="button"
@@ -575,7 +575,7 @@ export const Navbar: React.FC = () => {
 
         {/* Mobile Menu Drawer */}
         {mobileMenuOpen && (
-          <div className="lg:hidden mt-3 pt-3 border-t border-white/10 space-y-1 pb-2 max-h-[75vh] overflow-y-auto animate-dropdown-in">
+          <div className="lg:hidden max-w-[76rem] mx-auto mt-3 pt-3 border-t border-white/10 space-y-1 pb-2 max-h-[75vh] overflow-y-auto animate-dropdown-in">
             <button
               type="button"
               onClick={() => scrollToSection('home')}

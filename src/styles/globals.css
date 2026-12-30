@@ -5,26 +5,27 @@
 @layer base {
   :root {
     color-scheme: dark;
-    --bg-0: #0B0F14;
-    --bg-1: #11161F;
-    --glass-fill: rgba(18, 24, 34, 0.62);
-    --glass-fill-strong: rgba(15, 21, 31, 0.86);
+    --bg-0: #07141A;
+    --bg-1: #0B1E27;
+    --glass-fill: #0D222C;
+    --glass-fill-strong: #0A1C24;
     --accent-cyan: #22D3EE;
     --ease-out-ui: cubic-bezier(0.23, 1, 0.32, 1);
   }
 
   body {
-    background-color: #0B0F14;
-    color: #F1F5F9;
-    font-family: 'Inter', sans-serif;
+    background-color: #07141A;
+    color: #EEF6F8;
+    font-family: 'Archivo', sans-serif;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Space Grotesk', sans-serif;
-    letter-spacing: -0.025em;
+    font-family: 'Archivo', sans-serif;
+    font-stretch: 112%;
+    letter-spacing: -0.015em;
     text-wrap: balance;
   }
 
@@ -50,12 +51,12 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #0B0F14;
+  background: #07141A;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1B2330;
-  border-radius: 9999px;
+  background: #1E4252;
+  border-radius: 0;
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
@@ -63,68 +64,128 @@
   background: rgba(34, 211, 238, 0.7);
 }
 
-/* Glass Dark UI Surfaces (glass-dark-ui skill) */
+/* Solid panels. The class names predate the redesign and are used across the inner pages. */
 .glass-panel {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.015) 100%);
   background-color: var(--glass-fill);
-  border: 1px solid rgba(255, 255, 255, 0.085);
-  box-shadow: 0 20px 48px -12px rgba(2, 6, 14, 0.62), inset 0 1px 0 0 rgba(255, 255, 255, 0.10);
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border: 1px solid rgba(160, 220, 235, 0.12);
 }
 
 .glass-nav {
-  background: linear-gradient(180deg, rgba(18, 24, 34, 0.86) 0%, rgba(13, 18, 26, 0.80) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  box-shadow: 0 14px 36px -8px rgba(2, 6, 14, 0.60), inset 0 1px 0 0 rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(20px) saturate(150%);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  background-color: var(--glass-fill-strong);
+  border: 1px solid rgba(160, 220, 235, 0.16);
+  box-shadow: 0 16px 40px -16px rgba(0, 8, 12, 0.8);
 }
 
-/* Masked 1px Cyan Gradient Border (css-border-gradient & glass-dark-ui skills) */
 .border-gradient-cyan {
-  position: relative;
-  border-color: transparent !important;
+  border-color: rgba(34, 211, 238, 0.42);
 }
 
-.border-gradient-cyan::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.24) 0%,
-    rgba(34, 211, 238, 0.38) 42%,
-    rgba(56, 189, 248, 0.16) 72%,
-    rgba(255, 255, 255, 0.06) 100%
-  );
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
-  z-index: 2;
+/* Expanded display type */
+.hero-title {
+  font-size: clamp(2.5rem, 10.6vw, 9rem);
+  font-weight: 800;
+  font-stretch: 125%;
+  line-height: 0.92;
+  letter-spacing: -0.035em;
+}
+
+.section-title {
+  font-size: clamp(2rem, 4.6vw, 3.75rem);
+  font-weight: 750;
+  font-stretch: 122%;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+
+/* Night-cyan grade over the hero photo: dark where text sits, clear over the perimeter. */
+.hero-grade {
+  background:
+    linear-gradient(to top, #07141A 6%, rgba(7, 20, 26, 0.86) 30%, rgba(7, 20, 26, 0.38) 54%, rgba(7, 20, 26, 0) 70%),
+    linear-gradient(to bottom, rgba(7, 20, 26, 0.78) 0, rgba(7, 20, 26, 0) 9rem),
+    linear-gradient(rgba(5, 88, 110, 0.3), rgba(5, 88, 110, 0.3));
+}
+
+/* Lines the status cell up with the page margin while its colour runs to the screen edge. */
+.strip-lead {
+  padding-left: max(1rem, calc((100vw - 80rem) / 2 + 2rem));
+}
+
+@media (min-width: 640px) and (max-width: 1279px) {
+  .strip-lead {
+    padding-left: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .strip-lead {
+    padding-left: 2rem;
+  }
+}
+
+/* Raised block edge, like a vanilla button: light top-left, dark bottom-right. */
+.mc-bevel {
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.28),
+    inset -2px -3px 0 rgba(0, 12, 18, 0.32);
+}
+
+.mc-bevel:active {
+  box-shadow:
+    inset 2px 3px 0 rgba(0, 12, 18, 0.32),
+    inset -2px -2px 0 rgba(255, 255, 255, 0.18);
+}
+
+.mc-button-dark {
+  background-color: #07141A;
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.16),
+    inset -2px -3px 0 rgba(0, 0, 0, 0.5);
+  transition: background-color 150ms ease;
+}
+
+.mc-button-dark:hover {
+  background-color: #122C38;
+}
+
+.cta-field :focus-visible {
+  outline-color: #07141A;
+}
+
+.cta-field .section-title {
+  color: inherit;
+}
+
+/* Sunken inventory slot */
+.mc-slot {
+  background-color: #091A22;
+  box-shadow:
+    inset 3px 3px 0 rgba(0, 0, 0, 0.45),
+    inset -3px -3px 0 rgba(160, 220, 235, 0.14);
+  transition: background-color 150ms ease;
+}
+
+.group:hover .mc-slot {
+  background-color: #0E4A59;
+}
+
+/* Player name plate */
+.mc-nametag {
+  background-color: rgba(7, 20, 26, 0.88);
+}
+
+/* Chunk map grid shown where a project has no cover photo yet */
+.chunk-grid {
+  background-color: #0E2631;
+  background-image:
+    linear-gradient(to right, rgba(34, 211, 238, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(34, 211, 238, 0.14) 1px, transparent 1px);
+  background-size: 32px 32px;
 }
 
 /* Crisp 1px low-opacity white image outline (better-ui skill) */
 .img-outline-dark {
   outline: 1px solid rgba(255, 255, 255, 0.09);
   outline-offset: -1px;
-}
-
-/* Frosted Name Pill with Progressive Backdrop Blur */
-.frosted-name-pill {
-  background: linear-gradient(
-    180deg,
-    rgba(26, 34, 46, 0.72) 0%,
-    rgba(15, 20, 28, 0.86) 100%
-  );
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
-  box-shadow:
-    0 12px 28px -6px rgba(0, 0, 0, 0.75),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.14);
 }
 
 /* Progressive Bottom Blur Overlay */
@@ -139,31 +200,6 @@
 .bust-bottom-fade {
   mask-image: linear-gradient(to bottom, black 78%, rgba(0, 0, 0, 0.35) 95%, transparent 100%);
   -webkit-mask-image: linear-gradient(to bottom, black 78%, rgba(0, 0, 0, 0.35) 95%, transparent 100%);
-}
-
-/* Cyan Ambient Glow & Architectural Grid Background (blue-laser-clean-glass-layout skill) */
-.ambient-hero-glow {
-  background:
-    radial-gradient(
-      ellipse 60% 42% at 50% 8%,
-      rgba(34, 211, 238, 0.13) 0%,
-      rgba(6, 182, 212, 0.045) 42%,
-      transparent 76%
-    ),
-    radial-gradient(
-      ellipse 38% 24% at 50% 0%,
-      rgba(103, 232, 249, 0.10) 0%,
-      transparent 70%
-    );
-}
-
-.tech-grid-fade {
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-  background-size: 44px 44px;
-  mask-image: radial-gradient(ellipse 70% 55% at 50% 18%, black 0%, rgba(0, 0, 0, 0.45) 48%, transparent 80%);
-  -webkit-mask-image: radial-gradient(ellipse 70% 55% at 50% 18%, black 0%, rgba(0, 0, 0, 0.45) 48%, transparent 80%);
 }
 
 /* Subtle Dot Pattern for Placeholders */
@@ -224,4 +260,14 @@
 [data-hud-box],
 [data-stat-card] {
   transition: none !important;
+}
+
+/* On phones the hero copy starts higher, so the dark part of the grade does too. */
+@media (max-width: 767px) {
+  .hero-grade {
+    background:
+      linear-gradient(to top, #07141A 24%, rgba(7, 20, 26, 0.84) 52%, rgba(7, 20, 26, 0.6) 70%, rgba(7, 20, 26, 0) 86%),
+      linear-gradient(to bottom, rgba(7, 20, 26, 0.78) 0, rgba(7, 20, 26, 0) 7rem),
+      linear-gradient(rgba(5, 88, 110, 0.3), rgba(5, 88, 110, 0.3));
+  }
 }

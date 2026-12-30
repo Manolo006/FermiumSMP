@@ -266,7 +266,7 @@ export const EnchantingPage: React.FC = () => {
             </div>
 
             {/* Category tabs */}
-            <div className="flex items-center gap-1 p-1 rounded-xl bg-[#0B0F14] border border-white/10 overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-1 p-1 rounded-xl bg-[#071318] border border-white/10 overflow-x-auto no-scrollbar">
               {(
                 [
                   { id: 'all', labelIt: 'Tutti', labelEn: 'All' },
@@ -500,7 +500,7 @@ export const EnchantingPage: React.FC = () => {
             </button>
 
             {showAdvanced && (
-              <div className="mt-4 p-4 rounded-xl bg-[#0B0F14] border border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="mt-4 p-4 rounded-xl bg-[#071318] border border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <div id="prior-uses-label" className="block text-xs font-heading font-medium text-text-primary mb-1">
                     {isIt ? 'Usi Incudine Precedenti sull’Oggetto Base' : 'Target Item Prior Anvil Uses'}
@@ -720,7 +720,7 @@ export const EnchantingPage: React.FC = () => {
               return (
                 <div
                   key={step.stepIndex}
-                  className="rounded-2xl bg-[#0B0F14] border border-white/10 p-4 sm:p-5 transition-colors hover:border-accent-cyan/25"
+                  className="rounded-2xl bg-[#071318] border border-white/10 p-4 sm:p-5 transition-colors hover:border-accent-cyan/25"
                 >
                   {/* Step Header */}
                   <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-white/[0.06]">

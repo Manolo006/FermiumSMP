@@ -12,7 +12,7 @@ export const Footer: React.FC = () => {
 
   return (
     <footer className="bg-bg-main border-t border-white/[0.06] py-14 text-left">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-white/[0.06]">
           {/* Brand */}
           <div className="md:col-span-5">
@@ -33,7 +33,7 @@ export const Footer: React.FC = () => {
 
           {/* Navigation */}
           <div className="md:col-span-2">
-            <h4 className="text-xs font-mono uppercase tracking-wider text-text-primary mb-3.5">
+            <h4 className="text-sm font-heading font-semibold text-text-primary mb-3.5">
               {t.footer.navigation}
             </h4>
             <ul className="space-y-2 text-sm text-text-secondary">
@@ -69,7 +69,7 @@ export const Footer: React.FC = () => {
 
           {/* Community */}
           <div className="md:col-span-2">
-            <h4 className="text-xs font-mono uppercase tracking-wider text-text-primary mb-3.5">
+            <h4 className="text-sm font-heading font-semibold text-text-primary mb-3.5">
               {t.footer.community}
             </h4>
             <ul className="space-y-2 text-sm text-text-secondary">
@@ -111,7 +111,7 @@ export const Footer: React.FC = () => {
 
           {/* Tools */}
           <div className="md:col-span-3">
-            <h4 className="text-xs font-mono uppercase tracking-wider text-text-primary mb-3.5">
+            <h4 className="text-sm font-heading font-semibold text-text-primary mb-3.5">
               {t.footer.tools}
             </h4>
             <ul className="space-y-2 text-sm text-text-secondary">

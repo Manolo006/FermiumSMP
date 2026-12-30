@@ -32,7 +32,7 @@ function getCardRankStyle(rank: number): { badgeClass: string; iconClass: string
   if (rank === 2) {
     return {
       badgeClass:
-        'bg-[#131822]/90 border-slate-300/60 text-slate-100 shadow-[0_0_14px_rgba(203,213,225,0.22)]',
+        'bg-[#0D2028]/90 border-slate-300/60 text-slate-100 shadow-[0_0_14px_rgba(203,213,225,0.22)]',
       iconClass: 'text-slate-200',
     };
   }
@@ -44,7 +44,7 @@ function getCardRankStyle(rank: number): { badgeClass: string; iconClass: string
     };
   }
   return {
-    badgeClass: 'bg-[#0E141D]/85 border-white/15 text-text-secondary',
+    badgeClass: 'bg-[#0A1A21]/85 border-white/15 text-text-secondary',
     iconClass: 'text-text-muted',
   };
 }
@@ -132,7 +132,7 @@ export const MemberCard: React.FC<MemberCardProps> = ({
             onClick={() => onEdit?.(member)}
             aria-label={isIt ? `Modifica ${member.name}` : `Edit ${member.name}`}
             title={isIt ? `Modifica ${member.name}` : `Edit ${member.name}`}
-            className="p-1.5 rounded-lg bg-[#0E141D]/90 border border-white/15 text-text-secondary hover:text-accent-cyan hover:border-accent-cyan/50 backdrop-blur-md transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg bg-[#0A1A21]/90 border border-white/15 text-text-secondary hover:text-accent-cyan hover:border-accent-cyan/50 backdrop-blur-md transition-colors cursor-pointer"
           >
             <Pencil className="w-3.5 h-3.5" />
           </button>
@@ -141,7 +141,7 @@ export const MemberCard: React.FC<MemberCardProps> = ({
             onClick={() => onDelete?.(member)}
             aria-label={isIt ? `Rimuovi ${member.name}` : `Remove ${member.name}`}
             title={isIt ? `Rimuovi ${member.name}` : `Remove ${member.name}`}
-            className="p-1.5 rounded-lg bg-[#0E141D]/90 border border-white/15 text-text-secondary hover:text-rose-400 hover:border-rose-500/50 backdrop-blur-md transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg bg-[#0A1A21]/90 border border-white/15 text-text-secondary hover:text-rose-400 hover:border-rose-500/50 backdrop-blur-md transition-colors cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -168,7 +168,7 @@ export const MemberCard: React.FC<MemberCardProps> = ({
               <span>#{rank}</span>
             </span>
           )}
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono bg-[#0E141D]/90 border border-white/15 text-text-secondary backdrop-blur-md opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 transition-[opacity,transform] duration-200">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono bg-[#0A1A21]/90 border border-white/15 text-text-secondary backdrop-blur-md opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 transition-[opacity,transform] duration-200">
             <BarChart3 className="w-3 h-3 text-accent-cyan" />
             <span>Stats</span>
           </span>
@@ -206,7 +206,7 @@ export const MemberCard: React.FC<MemberCardProps> = ({
         <div
           ref={pillRef}
           data-member-pill={member.id}
-          className={`relative z-20 -mt-8 w-full max-w-[230px] rounded-full frosted-name-pill border-2 ${style.pillBorder} ${style.glow} py-3 px-5 text-center transition-all duration-200 ease-out-Quart group-hover:-translate-y-0.5`}
+          className={`relative z-20 -mt-6 w-full max-w-[230px] rounded-md mc-nametag border-2 ${style.pillBorder} ${style.glow} py-3 px-5 text-center transition-all duration-200 ease-out-Quart group-hover:-translate-y-0.5`}
         >
           <span
             ref={nameRef}

@@ -22,7 +22,7 @@ import type { StreamerCreator, MemberRoleGroup } from '../../types';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useSiteContent } from '../../context/SiteContentContext';
-import { Badge } from '../ui/Badge';
+import { SectionHeading } from '../ui/SectionHeading';
 import { VideoFormModal } from '../admin/lazyModals';
 
 interface LiveStreamStatus {
@@ -350,15 +350,13 @@ export const MediaSection: React.FC = () => {
   return (
     <section
       id="live"
-      className="relative py-24 sm:py-32 bg-bg-main border-t border-white/[0.06]"
+      className="relative py-24 sm:py-28 bg-bg-main"
     >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 text-left">
           <div className="max-w-2xl">
             <div className="flex items-center gap-2.5 mb-3">
-              <Badge variant="cyan">{t.media.tag}</Badge>
-
               {checking ? (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono bg-white/[0.04] border border-white/10 text-text-secondary">
                   <span className="w-2 h-2 rounded-full bg-accent-cyan animate-ping" />
@@ -379,13 +377,7 @@ export const MediaSection: React.FC = () => {
               )}
             </div>
 
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-heading font-bold tracking-tight text-text-primary">
-              {t.media.title}{' '}
-              <span className="text-accent-cyan">{t.media.titleAccent}</span>
-            </h2>
-            <p className="mt-3 text-sm sm:text-base text-text-secondary leading-relaxed">
-              {t.media.subtitle}
-            </p>
+            <SectionHeading title={t.media.title} accent={t.media.titleAccent} subtitle={t.media.subtitle} />
           </div>
         </div>
 
@@ -395,7 +387,7 @@ export const MediaSection: React.FC = () => {
           <div className="lg:col-span-7 flex flex-col">
             <div className="glass-panel border-gradient-cyan rounded-2xl p-2.5 flex-1 flex flex-col justify-between">
               <div
-                className={`w-full rounded-xl overflow-hidden img-outline-dark bg-[#0A0E14] relative flex ${
+                className={`w-full rounded-xl overflow-hidden img-outline-dark bg-[#071217] relative flex ${
                   activeCreator ? 'aspect-[16/9]' : 'flex-1 min-h-[320px]'
                 }`}
               >
@@ -576,7 +568,7 @@ export const MediaSection: React.FC = () => {
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="relative w-10 h-10 rounded-lg bg-[#101216] border border-white/10 flex items-center justify-center shrink-0 overflow-hidden">
+                          <div className="relative w-10 h-10 rounded-lg bg-[#09171D] border border-white/10 flex items-center justify-center shrink-0 overflow-hidden">
                             <img
                               src={getMemberSkinUrls(creator.name, 'bust')[0]}
                               onError={(e) => {
@@ -750,7 +742,7 @@ export const MediaSection: React.FC = () => {
                     className="group glass-panel hover-lift rounded-2xl p-3 flex flex-col justify-between text-left hover:border-accent-cyan/30"
                   >
                     <div>
-                      <div className="aspect-[16/9] w-full rounded-xl overflow-hidden img-outline-dark mb-3.5 relative bg-[#0A0E14]">
+                      <div className="aspect-[16/9] w-full rounded-xl overflow-hidden img-outline-dark mb-3.5 relative bg-[#071217]">
                         {video.youtubeId ? (
                           isPlaying ? (
                             <iframe
@@ -803,7 +795,7 @@ export const MediaSection: React.FC = () => {
                                   loading="lazy"
                                 />
                               ) : (
-                                <div className="w-full h-full bg-[#0E131B]" />
+                                <div className="w-full h-full bg-[#0A191F]" />
                               )}
                               <div className="absolute inset-0 bg-black/35 group-hover/play:bg-black/20 transition-colors flex items-center justify-center">
                                 <div className="w-12 h-12 rounded-2xl bg-accent-cyan text-[#061018] flex items-center justify-center shadow-glow-cyan transition-transform duration-200 group-hover/play:scale-110">

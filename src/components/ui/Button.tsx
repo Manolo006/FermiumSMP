@@ -34,9 +34,9 @@ export const Button: React.FC<ButtonProps> = ({
 
   const variantStyles = {
     primary:
-      'bg-accent-cyan text-[#061018] font-semibold hover:bg-accent-cyan-hover shadow-[0_1px_0_0_rgba(255,255,255,0.35)_inset] hover:shadow-glow-cyan',
+      'mc-bevel bg-accent-cyan text-[#061018] font-semibold hover:bg-accent-cyan-hover',
     secondary:
-      'bg-white/[0.05] text-text-primary border border-white/10 hover:bg-white/[0.09] hover:border-white/20 backdrop-blur-md shadow-[0_1px_0_0_rgba(255,255,255,0.06)_inset]',
+      'mc-bevel bg-bg-card text-text-primary hover:bg-[#1B3A47]',
     outline:
       'bg-accent-cyan/[0.06] text-accent-cyan border border-accent-cyan/35 hover:bg-accent-cyan/15 hover:border-accent-cyan/70',
     ghost:

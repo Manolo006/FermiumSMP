@@ -96,12 +96,6 @@ export interface GallerySlot {
   captionIt?: string; captionEn?: string;
 }
 
-export interface StatisticSlot {
-  id: 'members' | 'projects' | 'farms' | 'worldAge';
-  value: string;
-  isPlaceholder: boolean;
-}
-
 export interface ServerOnlinePlayer {
   name: string;
   uuid?: string;

@@ -89,7 +89,7 @@ const LabAvatar: React.FC<{ name: string; uuid?: string; sizeClass?: string }> =
   const src = candidates[idx];
   return (
     <div
-      className={`${sizeClass} rounded-lg bg-[#090D14] border border-white/10 overflow-hidden flex items-end justify-center shrink-0`}
+      className={`${sizeClass} rounded-lg bg-[#071216] border border-white/10 overflow-hidden flex items-end justify-center shrink-0`}
     >
       {src ? (
         <img
@@ -413,7 +413,7 @@ const SecretRankLabConsole: React.FC = () => {
       className="relative min-h-screen pt-24 pb-20 text-text-primary overflow-hidden"
       style={{
         background:
-          'radial-gradient(ellipse 70% 42% at 50% 0%, rgba(251, 191, 36, 0.08) 0%, rgba(10, 14, 22, 0.98) 58%), #070A0F',
+          'radial-gradient(ellipse 70% 42% at 50% 0%, rgba(251, 191, 36, 0.08) 0%, rgba(10, 14, 22, 0.98) 58%), #050D11',
       }}
     >
       {/* Subtle tactical scan grid */}
@@ -501,7 +501,7 @@ const SecretRankLabConsole: React.FC = () => {
                       ? 'bg-amber-400/15 border-amber-300/70 shadow-[0_0_20px_rgba(251,191,36,0.18)]'
                       : isTarget
                         ? 'bg-cyan-400/10 border-cyan-400/45'
-                        : 'bg-[#0C1018]/90 border-white/[0.08] hover:border-white/25'
+                        : 'bg-[#09161B]/90 border-white/[0.08] hover:border-white/25'
                   }`}
                 >
                   <LabAvatar name={row.name} uuid={meta?.uuid} sizeClass="w-8 h-8" />
@@ -532,7 +532,7 @@ const SecretRankLabConsole: React.FC = () => {
           </div>
 
           {/* Mission Summary Banner */}
-          <div className="rounded-2xl bg-[#0C1018]/95 border border-amber-400/25 p-5 space-y-4">
+          <div className="rounded-2xl bg-[#09161B]/95 border border-amber-400/25 p-5 space-y-4">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
               {/* Subject vs Target */}
               <div className="lg:col-span-7 flex flex-col sm:flex-row sm:items-center gap-4">
@@ -689,7 +689,7 @@ const SecretRankLabConsole: React.FC = () => {
             </span>
           </div>
 
-          <div className="rounded-2xl bg-[#0C1018]/95 border border-white/10 overflow-x-auto">
+          <div className="rounded-2xl bg-[#09161B]/95 border border-white/10 overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[680px]">
               <thead>
                 <tr className="border-b border-white/[0.08] text-[10px] font-mono uppercase tracking-wider text-text-muted">
@@ -799,7 +799,7 @@ const SecretRankLabConsole: React.FC = () => {
 
           {/* Collapsible Rate Settings */}
           {showRatesPanel && (
-            <div className="rounded-2xl bg-[#0C1018]/95 border border-amber-400/25 p-4 space-y-3">
+            <div className="rounded-2xl bg-[#09161B]/95 border border-amber-400/25 p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-mono text-text-secondary">
                   {isIt
@@ -850,7 +850,7 @@ const SecretRankLabConsole: React.FC = () => {
                         const n = Math.max(1, Number(e.target.value) || 1);
                         setRates((prev) => ({ ...prev, [field.key]: n }));
                       }}
-                      className="w-full px-3 py-1.5 rounded-lg bg-[#070A0F] border border-white/15 text-xs font-mono text-white tabular-nums focus:outline-none focus:border-amber-300"
+                      className="w-full px-3 py-1.5 rounded-lg bg-[#050D11] border border-white/15 text-xs font-mono text-white tabular-nums focus:outline-none focus:border-amber-300"
                     />
                   </label>
                 ))}
@@ -910,8 +910,8 @@ const SecretRankLabConsole: React.FC = () => {
                   key={combo.id}
                   className={`rounded-2xl p-4 sm:p-5 border flex flex-col justify-between gap-4 ${
                     idx === 0
-                      ? 'bg-[#0C1018]/95 border-amber-400/40'
-                      : 'bg-[#0C1018]/95 border-white/10'
+                      ? 'bg-[#09161B]/95 border-amber-400/40'
+                      : 'bg-[#09161B]/95 border-white/10'
                   }`}
                 >
                   <div className="space-y-2.5">
@@ -1012,8 +1012,8 @@ const SecretRankLabConsole: React.FC = () => {
                   key={path.metric}
                   className={`rounded-2xl p-4 border flex flex-col justify-between gap-3 ${
                     isTopSpeed
-                      ? 'bg-[#0C1018]/95 border-emerald-400/45'
-                      : 'bg-[#0C1018]/90 border-white/10'
+                      ? 'bg-[#09161B]/95 border-emerald-400/45'
+                      : 'bg-[#09161B]/90 border-white/10'
                   }`}
                 >
                   <div className="space-y-2">
@@ -1108,7 +1108,7 @@ const SecretRankLabConsole: React.FC = () => {
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             {/* Left Controls */}
-            <div className="lg:col-span-7 rounded-2xl bg-[#0C1018]/95 border border-white/10 p-5 space-y-4">
+            <div className="lg:col-span-7 rounded-2xl bg-[#09161B]/95 border border-white/10 p-5 space-y-4">
               {sliderConfigs.map((cfg) => {
                 const val = whatIfDeltas[cfg.key];
                 return (
@@ -1150,7 +1150,7 @@ const SecretRankLabConsole: React.FC = () => {
                               [cfg.key]: num,
                             }));
                           }}
-                          className={`w-24 px-2 py-1 rounded bg-[#070A0F] border border-white/15 text-right text-xs font-mono font-bold tabular-nums focus:outline-none focus:border-amber-300 ${cfg.accentText}`}
+                          className={`w-24 px-2 py-1 rounded bg-[#050D11] border border-white/15 text-right text-xs font-mono font-bold tabular-nums focus:outline-none focus:border-amber-300 ${cfg.accentText}`}
                         />
                       </div>
                     </div>
@@ -1183,7 +1183,7 @@ const SecretRankLabConsole: React.FC = () => {
                 className={`rounded-2xl p-5 border space-y-4 ${
                   whatIfEval.overtakesTarget
                     ? 'bg-emerald-500/[0.09] border-emerald-400/50'
-                    : 'bg-[#0C1018]/95 border-amber-400/30'
+                    : 'bg-[#09161B]/95 border-amber-400/30'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">

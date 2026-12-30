@@ -306,11 +306,11 @@ export const WorldMapPage: React.FC = () => {
       <div
         ref={containerRef}
         className={`glass-panel rounded-3xl overflow-hidden border border-white/10 flex flex-col ${
-          isFullscreen ? 'fixed inset-0 z-50 rounded-none bg-[#101216]' : ''
+          isFullscreen ? 'fixed inset-0 z-50 rounded-none bg-[#09171D]' : ''
         }`}
       >
         {/* Top Control Bar */}
-        <div className="px-4 sm:px-5 py-3 border-b border-white/[0.08] bg-[#14171D]/90 flex flex-wrap items-center justify-between gap-3">
+        <div className="px-4 sm:px-5 py-3 border-b border-white/[0.08] bg-[#0C1E25]/90 flex flex-wrap items-center justify-between gap-3">
           {/* Dimension Selector */}
           <div className="flex flex-wrap items-center gap-2">
             {dimensions.map((dim) => {
@@ -392,12 +392,12 @@ export const WorldMapPage: React.FC = () => {
 
         {/* Viewport Container */}
         <div
-          className={`relative w-full bg-[#0B0D11] ${
+          className={`relative w-full bg-[#071115] ${
             isFullscreen ? 'flex-1 min-h-0' : 'h-[68vh] min-h-[520px] max-h-[820px]'
           }`}
         >
           {!iframeLoaded && (
-            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#0D1015]/95 pointer-events-none">
+            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#08151A]/95 pointer-events-none">
               <Loader2 className="w-7 h-7 text-accent-cyan animate-spin" />
               <div className="text-xs font-mono text-text-secondary">
                 {isIt ? 'Inizializzazione motore 3D BlueMap...' : 'Initializing BlueMap 3D engine...'}
@@ -406,8 +406,8 @@ export const WorldMapPage: React.FC = () => {
           )}
 
           {externalSiteUnavailable && (
-            <div className="absolute inset-0 z-20 flex items-center justify-center p-6 bg-[#0D1015]/95">
-              <div className="max-w-lg w-full rounded-2xl bg-[#141821] border border-accent-cyan/35 p-6 space-y-3 text-center shadow-2xl">
+            <div className="absolute inset-0 z-20 flex items-center justify-center p-6 bg-[#08151A]/95">
+              <div className="max-w-lg w-full rounded-2xl bg-[#0D2028] border border-accent-cyan/35 p-6 space-y-3 text-center shadow-2xl">
                 <Info className="w-7 h-7 text-accent-cyan mx-auto" />
                 <h2 className="font-heading text-lg font-bold text-text-primary">
                   {isAdmin
@@ -463,7 +463,7 @@ export const WorldMapPage: React.FC = () => {
             activeDimension.hasSettings &&
             !activeDimension.hasTiles &&
             dismissedEmptyAlert !== activeDimension.id && (
-              <div className="absolute top-16 left-1/2 -translate-x-1/2 z-20 w-[92%] max-w-xl rounded-2xl bg-[#141821]/95 border border-accent-cyan/35 px-4 py-3 shadow-2xl backdrop-blur-md flex items-start gap-3">
+              <div className="absolute top-16 left-1/2 -translate-x-1/2 z-20 w-[92%] max-w-xl rounded-2xl bg-[#0D2028]/95 border border-accent-cyan/35 px-4 py-3 shadow-2xl backdrop-blur-md flex items-start gap-3">
                 <Info className="w-4 h-4 text-accent-cyan shrink-0 mt-0.5" />
                 <div className="text-xs text-text-secondary leading-relaxed flex-1">
                   {!isAdmin ? (
@@ -508,7 +508,7 @@ export const WorldMapPage: React.FC = () => {
         </div>
 
         {/* Bottom Controls Legend */}
-        <div className="px-4 sm:px-5 py-2.5 border-t border-white/[0.06] bg-[#12151B]/90 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-text-muted">
+        <div className="px-4 sm:px-5 py-2.5 border-t border-white/[0.06] bg-[#0B1C22]/90 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-text-muted">
           <span>
             {isIt
               ? 'Sinistro: trascina mappa · Rotella: zoom · Destro: ruota camera · Doppio click: centra'

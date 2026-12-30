@@ -4,6 +4,10 @@ export const MC_TEXTURES_BASE =
 export const MC_TEXTURES_1215 =
   'https://cdn.jsdelivr.net/gh/InventivetalentDev/minecraft-assets@1.21.5/assets/minecraft/textures';
 
+export function getMinecraftItemTextureUrl(item: string): string {
+  return `${MC_TEXTURES_BASE}/item/${item}.png`;
+}
+
 const WOOD_TYPES = new Set([
   'oak',
   'spruce',

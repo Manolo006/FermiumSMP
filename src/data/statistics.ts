@@ -1,7 +1,3 @@
-import type { StatisticSlot } from '../types';
-import { membersList } from './members';
-import { projectSlots } from './projects';
-
 export const WORLD_START_DATE = '2026-10-12T22:30:00+01:00';
 
 /**
@@ -15,26 +11,3 @@ export function getWorldAgeDays(): number {
   const diffDays = Math.floor((Date.now() - startMs) / dayMs);
   return Math.max(0, diffDays);
 }
-
-export const serverStatistics: StatisticSlot[] = [
-  {
-    id: 'members',
-    value: String(membersList.length),
-    isPlaceholder: false,
-  },
-  {
-    id: 'projects',
-    value: String(projectSlots.length),
-    isPlaceholder: false,
-  },
-  {
-    id: 'farms',
-    value: String(projectSlots.filter((p) => p.category === 'farms').length),
-    isPlaceholder: false,
-  },
-  {
-    id: 'worldAge',
-    value: `${getWorldAgeDays()} gg`,
-    isPlaceholder: false,
-  },
-];

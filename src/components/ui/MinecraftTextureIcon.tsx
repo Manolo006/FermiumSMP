@@ -33,7 +33,7 @@ export const VanillaTextureIcon: React.FC<VanillaTextureIconProps> = ({
       <div
         data-block-icon
         aria-label={label}
-        className={`${sizeClass} rounded border border-white/10 bg-[#181C24] flex items-center justify-center shrink-0`}
+        className={`${sizeClass} rounded border border-white/10 bg-[#0E252E] flex items-center justify-center shrink-0`}
       >
         {fallbackIcon}
       </div>
@@ -48,7 +48,7 @@ export const VanillaTextureIcon: React.FC<VanillaTextureIconProps> = ({
       loading="lazy"
       onError={() => setCandidateIdx((prev) => prev + 1)}
       style={{ imageRendering: 'pixelated' }}
-      className={`${sizeClass} rounded border border-white/10 bg-[#181C24] shrink-0 object-contain`}
+      className={`${sizeClass} rounded border border-white/10 bg-[#0E252E] shrink-0 object-contain`}
     />
   );
 };

@@ -80,7 +80,7 @@ const ModalShell: React.FC<ModalShellProps> = ({
       aria-modal="true"
       aria-label={title}
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#06090E]/85 backdrop-blur-xl overflow-y-auto overscroll-contain"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#050C0F]/85 backdrop-blur-xl overflow-y-auto overscroll-contain"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -239,7 +239,7 @@ export const MemberFormModal: React.FC<MemberFormModalProps> = ({
       <ErrorBanner message={error} />
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="flex flex-col sm:flex-row gap-4 items-center sm:items-start">
-          <div className="w-28 h-28 rounded-2xl bg-[#0B0F14] border border-white/10 flex items-center justify-center shrink-0 overflow-hidden p-2">
+          <div className="w-28 h-28 rounded-2xl bg-[#071318] border border-white/10 flex items-center justify-center shrink-0 overflow-hidden p-2">
             {previewUrl ? (
               <img src={previewUrl} alt={name} className="w-full h-full object-contain" />
             ) : (
@@ -266,7 +266,7 @@ export const MemberFormModal: React.FC<MemberFormModalProps> = ({
                   }}
                   placeholder="Es. Manolo006"
                   required
-                  className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm font-mono text-text-primary"
+                  className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#071318] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm font-mono text-text-primary"
                 />
                 <button
                   type="button"
@@ -493,7 +493,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
               onChange={(e) =>
                 setCategory(e.target.value as Exclude<ProjectCategoryKey, 'all'>)
               }
-              className="w-full px-3 py-2.5 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm text-text-primary"
+              className="w-full px-3 py-2.5 rounded-xl bg-[#071318] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm text-text-primary"
             >
               <option value="perimeters">Perimetri / Perimeters</option>
               <option value="redstone">Redstone</option>
@@ -515,7 +515,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
               id="cms-proj-pos"
               value={position}
               onChange={(e) => setPosition(Number(e.target.value) || 1)}
-              className="w-full px-3 py-2.5 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm font-mono text-text-primary"
+              className="w-full px-3 py-2.5 rounded-xl bg-[#071318] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm font-mono text-text-primary"
             >
               {Array.from({ length: maxPosition }, (_, i) => i + 1).map((pos) => (
                 <option key={pos} value={pos}>
@@ -551,7 +551,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
         </div>
 
         {coverImage && (
-          <div className="relative aspect-[16/9] max-h-44 w-full rounded-xl overflow-hidden border border-white/10 bg-[#0B0F14]">
+          <div className="relative aspect-[16/9] max-h-44 w-full rounded-xl overflow-hidden border border-white/10 bg-[#071318]">
             <img src={coverImage} alt="Preview" className="w-full h-full object-cover" />
             <button
               type="button"
@@ -560,7 +560,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
                 setImageSizeInfo('');
               }}
               aria-label="Rimuovi immagine"
-              className="absolute top-2 right-2 p-1.5 rounded-lg bg-[#0B0F14]/85 border border-white/15 text-text-secondary hover:text-white cursor-pointer"
+              className="absolute top-2 right-2 p-1.5 rounded-lg bg-[#071318]/85 border border-white/15 text-text-secondary hover:text-white cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -589,7 +589,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
                 onChange={(e) => setTitleIt(e.target.value)}
                 placeholder="Es. Gold Farm Sul Tetto"
                 required
-                className="w-full px-3 py-2 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm text-text-primary"
+                className="w-full px-3 py-2 rounded-xl bg-[#071318] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm text-text-primary"
               />
             </div>
             <div>
@@ -606,7 +606,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
                 onChange={(e) => setDescIt(e.target.value)}
                 placeholder="Descrizione tecnica in italiano..."
                 required
-                className="w-full px-3 py-2 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm text-text-primary resize-none"
+                className="w-full px-3 py-2 rounded-xl bg-[#071318] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm text-text-primary resize-none"
               />
             </div>
           </div>
@@ -631,7 +631,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
                 onChange={(e) => setTitleEn(e.target.value)}
                 placeholder="e.g. Nether Roof Gold Farm"
                 required
-                className="w-full px-3 py-2 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm text-text-primary"
+                className="w-full px-3 py-2 rounded-xl bg-[#071318] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm text-text-primary"
               />
             </div>
             <div>
@@ -648,7 +648,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
                 onChange={(e) => setDescEn(e.target.value)}
                 placeholder="Technical description in English..."
                 required
-                className="w-full px-3 py-2 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm text-text-primary resize-none"
+                className="w-full px-3 py-2 rounded-xl bg-[#071318] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm text-text-primary resize-none"
               />
             </div>
           </div>
@@ -658,7 +658,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
         <p className="text-sm text-text-secondary">{isIt ? 'Lascia vuoti i dati non verificati.' : 'Leave unverified details blank.'}</p>
         <label className="block text-sm text-text-primary">
           {isIt ? 'Stato' : 'Status'}
-          <select value={details.status || ''} onChange={(e) => setDetails((current) => ({ ...current, status: (e.target.value || undefined) as ProjectSlot['status'] }))} className="mt-1 w-full rounded-xl border border-white/20 bg-[#080F14] px-3 py-2 text-white">
+          <select value={details.status || ''} onChange={(e) => setDetails((current) => ({ ...current, status: (e.target.value || undefined) as ProjectSlot['status'] }))} className="mt-1 w-full rounded-xl border border-white/20 bg-[#071115] px-3 py-2 text-white">
             <option value="">{isIt ? 'Non indicato' : 'Not specified'}</option>
             <option value="planned">{isIt ? 'Pianificato' : 'Planned'}</option>
             <option value="in-progress">{isIt ? 'In corso' : 'In progress'}</option>
@@ -675,7 +675,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
             ] as const).map(([key, label]) => (
               <label key={key} className="block text-sm text-text-primary">
                 {label}
-                <input type={key === 'projectDate' ? 'date' : key === 'recordSource' ? 'url' : 'text'} maxLength={key === 'recordIt' || key === 'recordEn' ? 300 : key === 'recordSource' ? 2048 : 40} value={details[key] || ''} onChange={(e) => setDetails((current) => ({ ...current, [key]: e.target.value }))} className="mt-1 w-full rounded-xl border border-white/20 bg-[#080F14] px-3 py-2 text-white" />
+                <input type={key === 'projectDate' ? 'date' : key === 'recordSource' ? 'url' : 'text'} maxLength={key === 'recordIt' || key === 'recordEn' ? 300 : key === 'recordSource' ? 2048 : 40} value={details[key] || ''} onChange={(e) => setDetails((current) => ({ ...current, [key]: e.target.value }))} className="mt-1 w-full rounded-xl border border-white/20 bg-[#071115] px-3 py-2 text-white" />
                 </label>
             ))}
             </fieldset>
@@ -838,7 +838,7 @@ export const GalleryFormModal: React.FC<GalleryFormModalProps> = ({
     >
       <ErrorBanner message={error} />
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid gap-3 sm:grid-cols-2"><label className="block text-sm text-text-primary">Didascalia IT<input className="mt-1 w-full rounded-xl border border-white/20 bg-[#0B0F14] p-2 text-white" value={captionIt} onChange={(e) => setCaptionIt(e.target.value)} /></label><label className="block text-sm text-text-primary">Caption EN<input className="mt-1 w-full rounded-xl border border-white/20 bg-[#0B0F14] p-2 text-white" value={captionEn} onChange={(e) => setCaptionEn(e.target.value)} /></label></div>
+        <div className="grid gap-3 sm:grid-cols-2"><label className="block text-sm text-text-primary">Didascalia IT<input className="mt-1 w-full rounded-xl border border-white/20 bg-[#071318] p-2 text-white" value={captionIt} onChange={(e) => setCaptionIt(e.target.value)} /></label><label className="block text-sm text-text-primary">Caption EN<input className="mt-1 w-full rounded-xl border border-white/20 bg-[#071318] p-2 text-white" value={captionEn} onChange={(e) => setCaptionEn(e.target.value)} /></label></div>
         <label className="flex flex-col items-center justify-center gap-2 p-5 rounded-2xl border-2 border-dashed border-accent-cyan/35 bg-accent-cyan/[0.04] hover:bg-accent-cyan/[0.08] transition-colors cursor-pointer text-center">
           {compressing ? (
             <Loader2 className="w-7 h-7 text-accent-cyan animate-spin" />
@@ -865,7 +865,7 @@ export const GalleryFormModal: React.FC<GalleryFormModalProps> = ({
 
         {imageUrl && (
           <div className="space-y-1.5">
-            <div className="aspect-[16/10] max-h-48 w-full rounded-xl overflow-hidden border border-white/10 bg-[#0B0F14]">
+            <div className="aspect-[16/10] max-h-48 w-full rounded-xl overflow-hidden border border-white/10 bg-[#071318]">
               <img src={imageUrl} alt="Preview" className="w-full h-full object-cover" />
             </div>
             {imageMeta && <p className="text-xs font-mono text-emerald-400">{imageMeta}</p>}
@@ -883,7 +883,7 @@ export const GalleryFormModal: React.FC<GalleryFormModalProps> = ({
             id="cms-gallery-pos"
             value={position}
             onChange={(e) => setPosition(Number(e.target.value) || 1)}
-            className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm font-mono text-text-primary"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-[#071318] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm font-mono text-text-primary"
           >
             {Array.from({ length: maxPosition }, (_, i) => i + 1).map((pos) => (
               <option key={pos} value={pos}>
@@ -1042,7 +1042,7 @@ export const VideoFormModal: React.FC<VideoFormModalProps> = ({
             onChange={(e) => setUrl(e.target.value)}
             placeholder="https://www.youtube.com/watch?v=..."
             required
-            className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm font-mono text-text-primary"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-[#071318] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm font-mono text-text-primary"
           />
         </div>
 
@@ -1055,7 +1055,7 @@ export const VideoFormModal: React.FC<VideoFormModalProps> = ({
                 className="w-24 h-14 rounded-lg object-cover shrink-0 border border-white/10"
               />
             ) : (
-              <div className="w-24 h-14 rounded-lg bg-[#0B0F14] border border-white/10 flex items-center justify-center shrink-0">
+              <div className="w-24 h-14 rounded-lg bg-[#071318] border border-white/10 flex items-center justify-center shrink-0">
                 <VideoIcon className="w-5 h-5 text-accent-cyan" />
               </div>
             )}
@@ -1292,7 +1292,7 @@ export const SchematicFormModal: React.FC<SchematicFormModalProps> = ({
               onChange={(e) => setName(e.target.value)}
               placeholder="Es. Main Storage Array"
               required
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm text-text-primary"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#071318] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm text-text-primary"
             />
           </div>
 
@@ -1309,7 +1309,7 @@ export const SchematicFormModal: React.FC<SchematicFormModalProps> = ({
               value={author}
               onChange={(e) => setAuthor(e.target.value)}
               placeholder="Es. Fermium SMP"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm text-text-primary"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#071318] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm text-text-primary"
             />
           </div>
         </div>
@@ -1357,7 +1357,7 @@ export const SchematicFormModal: React.FC<SchematicFormModalProps> = ({
               type="text"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm text-text-primary mb-1.5"
+              className="w-full px-3 py-2 rounded-xl bg-[#071318] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm text-text-primary mb-1.5"
             />
             <div className="flex flex-wrap gap-1">
               {SCHEMATIC_CATEGORIES.map((c) => (
@@ -1387,7 +1387,7 @@ export const SchematicFormModal: React.FC<SchematicFormModalProps> = ({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder={isIt ? 'Dettagli tecnici della costruzione...' : 'Technical notes...'}
-            className="w-full px-3.5 py-2 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm text-text-primary resize-none"
+            className="w-full px-3.5 py-2 rounded-xl bg-[#071318] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm text-text-primary resize-none"
           />
         </div>
 
@@ -1609,7 +1609,7 @@ export const TimelineEventFormModal: React.FC<TimelineEventFormModalProps> = ({
               onChange={(e) => setTitle(e.target.value)}
               placeholder={isIt ? 'Es. Perimetro Overworld o 26.3' : 'e.g. Overworld Perimeter'}
               required
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm text-text-primary"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#071318] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-base sm:text-sm text-text-primary"
             />
           </div>
 
@@ -1630,7 +1630,7 @@ export const TimelineEventFormModal: React.FC<TimelineEventFormModalProps> = ({
                 if (v.trim() && !isMajor) setIsMajor(true);
               }}
               placeholder="26.3"
-              className="w-full px-3 py-2.5 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-yellow-400/70 focus:outline-none text-base sm:text-sm font-mono text-yellow-300"
+              className="w-full px-3 py-2.5 rounded-xl bg-[#071318] border border-white/10 focus:border-yellow-400/70 focus:outline-none text-base sm:text-sm font-mono text-yellow-300"
             />
           </div>
         </div>
@@ -1675,12 +1675,12 @@ export const TimelineEventFormModal: React.FC<TimelineEventFormModalProps> = ({
                     ? 'Oppure URL immagine...'
                     : 'Or image URL...'
               }
-              className="sm:col-span-7 px-3.5 py-2.5 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-xs font-mono text-text-primary"
+              className="sm:col-span-7 px-3.5 py-2.5 rounded-xl bg-[#071318] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-xs font-mono text-text-primary"
             />
           </div>
 
           {imageUrl && (
-            <div className="relative aspect-[16/9] w-full rounded-xl overflow-hidden isolate ring-1 ring-inset ring-white/10 bg-[#0B0F14]">
+            <div className="relative aspect-[16/9] w-full rounded-xl overflow-hidden isolate ring-1 ring-inset ring-white/10 bg-[#071318]">
               <img
                 src={imageUrl}
                 alt="Preview"
@@ -1693,7 +1693,7 @@ export const TimelineEventFormModal: React.FC<TimelineEventFormModalProps> = ({
                   setImageMeta('');
                 }}
                 aria-label={isIt ? 'Rimuovi immagine' : 'Remove image'}
-                className="absolute top-2.5 right-2.5 p-1.5 rounded-lg bg-[#0B0F14]/85 border border-white/15 text-text-secondary hover:text-white cursor-pointer"
+                className="absolute top-2.5 right-2.5 p-1.5 rounded-lg bg-[#071318]/85 border border-white/15 text-text-secondary hover:text-white cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -1733,7 +1733,7 @@ export const TimelineEventFormModal: React.FC<TimelineEventFormModalProps> = ({
                 type="date"
                 value={dateIso}
                 onChange={(e) => handleDateChange(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-sm font-mono text-text-primary"
+                className="w-full px-3 py-2 rounded-xl bg-[#071318] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-sm font-mono text-text-primary"
               />
             </div>
 
@@ -1751,7 +1751,7 @@ export const TimelineEventFormModal: React.FC<TimelineEventFormModalProps> = ({
                 max={100000}
                 value={day}
                 onChange={(e) => handleDayChange(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-sm font-mono font-bold text-accent-cyan tabular-nums"
+                className="w-full px-3 py-2 rounded-xl bg-[#071318] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-sm font-mono font-bold text-accent-cyan tabular-nums"
               />
             </div>
           </div>
@@ -1814,7 +1814,7 @@ export const TimelineEventFormModal: React.FC<TimelineEventFormModalProps> = ({
                 ? 'Dettaglio tecnico, dimensione o autori...'
                 : 'Technical note, dimensions, or builders...'
             }
-            className="w-full px-3.5 py-2 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-sm text-text-primary"
+            className="w-full px-3.5 py-2 rounded-xl bg-[#071318] border border-white/10 focus:border-accent-cyan/70 focus:outline-none text-sm text-text-primary"
           />
         </div>
 

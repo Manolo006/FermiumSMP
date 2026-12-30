@@ -57,7 +57,7 @@ export const Lightbox: React.FC<LightboxProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={`${t.gallery.placeholderTitle} ${currentIndex + 1} / ${items.length}`}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#070A0F]/92 backdrop-blur-2xl p-4 sm:p-8 overscroll-contain outline-none"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#050D11]/92 backdrop-blur-2xl p-4 sm:p-8 overscroll-contain outline-none"
       onClick={onClose}
     >
       {/* Top Bar */}

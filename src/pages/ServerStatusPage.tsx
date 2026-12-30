@@ -92,7 +92,7 @@ const TelemetrySparkChart: React.FC<SparkChartProps> = ({ samples, metric, isIt 
 
   if (samples.length < 2) {
     return (
-      <div className="h-[140px] rounded-xl bg-[#0B0F14]/70 border border-white/[0.06] flex items-center justify-center text-xs font-mono text-text-muted px-4 text-center">
+      <div className="h-[140px] rounded-xl bg-[#071318]/70 border border-white/[0.06] flex items-center justify-center text-xs font-mono text-text-muted px-4 text-center">
         {isIt
           ? 'In attesa di almeno 2 campioni telemetrici per disegnare il grafico'
           : 'Waiting for at least 2 telemetry samples to plot chart'}
@@ -101,7 +101,7 @@ const TelemetrySparkChart: React.FC<SparkChartProps> = ({ samples, metric, isIt 
   }
 
   return (
-    <div className="w-full rounded-xl bg-[#0B0F14]/75 border border-white/[0.06] p-2">
+    <div className="w-full rounded-xl bg-[#071318]/75 border border-white/[0.06] p-2">
       <svg
         viewBox={`0 0 ${width} ${height}`}
         className="w-full h-[136px] overflow-visible"
@@ -533,7 +533,7 @@ export const ServerStatusPage: React.FC = () => {
             </div>
 
             {!isEffectivelyOnline ? (
-              <div className="rounded-xl bg-[#0B0F14]/70 border border-white/[0.06] p-6 text-center text-xs sm:text-sm text-text-secondary">
+              <div className="rounded-xl bg-[#071318]/70 border border-white/[0.06] p-6 text-center text-xs sm:text-sm text-text-secondary">
                 {!status
                   ? isIt
                     ? 'Nessuna telemetria ancora inviata dal server GameHosting.'
@@ -543,7 +543,7 @@ export const ServerStatusPage: React.FC = () => {
                     : 'The server is currently closed / offline.'}
               </div>
             ) : humanPlayers.length === 0 ? (
-              <div className="rounded-xl bg-[#0B0F14]/70 border border-white/[0.06] p-6 text-center text-xs sm:text-sm text-text-secondary">
+              <div className="rounded-xl bg-[#071318]/70 border border-white/[0.06] p-6 text-center text-xs sm:text-sm text-text-secondary">
                 {isIt
                   ? 'Nessun giocatore connesso al momento.'
                   : 'No human players connected right now.'}
@@ -553,7 +553,7 @@ export const ServerStatusPage: React.FC = () => {
                 {humanPlayers.map((p) => (
                   <div
                     key={p.uuid || p.name}
-                    className="flex items-center gap-3 p-3 rounded-xl bg-[#0B0F14]/75 border border-white/[0.08]"
+                    className="flex items-center gap-3 p-3 rounded-xl bg-[#071318]/75 border border-white/[0.08]"
                   >
                     <img
                       src={`https://mc-heads.net/avatar/${encodeURIComponent(p.name)}/32`}
@@ -583,7 +583,7 @@ export const ServerStatusPage: React.FC = () => {
             </div>
 
             {!isEffectivelyOnline || botPlayers.length === 0 ? (
-              <div className="rounded-xl bg-[#0B0F14]/70 border border-white/[0.06] p-6 text-center text-xs text-text-muted">
+              <div className="rounded-xl bg-[#071318]/70 border border-white/[0.06] p-6 text-center text-xs text-text-muted">
                 {isIt ? 'Nessun fake player attivo.' : 'No active fake players.'}
               </div>
             ) : (
@@ -591,7 +591,7 @@ export const ServerStatusPage: React.FC = () => {
                 {botPlayers.map((b) => (
                   <div
                     key={b.uuid || b.name}
-                    className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-[#0B0F14]/75 border border-white/[0.08]"
+                    className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-[#071318]/75 border border-white/[0.08]"
                   >
                     <span className="font-mono text-xs text-text-primary truncate">
                       {b.name}

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Activity,
@@ -8,126 +8,84 @@ import {
   Grid3X3,
   Map,
   Sparkles,
+  type LucideIcon,
 } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { Badge } from '../ui/Badge';
+import { getMinecraftItemTextureUrl } from '../../utils/mcBlockIcons';
+import { SectionHeading } from '../ui/SectionHeading';
+
+const TOOLS = [
+  { key: 'worldMap', to: '/world', item: 'filled_map', icon: Map },
+  { key: 'status', to: '/tools/status', item: 'comparator', icon: Activity },
+  { key: 'enchanting', to: '/tools/enchanting', item: 'enchanted_book', icon: Sparkles },
+  { key: 'chunkLoader', to: '/tools/chunk-loader', item: 'ender_pearl', icon: Grid3X3 },
+  { key: 'storage', to: '/tools/storage', item: 'shulker_shell', icon: Database },
+  { key: 'archive', to: '/tools/archive', item: 'writable_book', icon: Archive },
+] as const;
+
+/** Inventory slot with the vanilla item texture; falls back to the line icon if it cannot load. */
+const ItemSlot: React.FC<{ item: string; icon: LucideIcon }> = ({ item, icon: Icon }) => {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span className="mc-slot w-16 h-16 sm:w-20 sm:h-20 shrink-0 flex items-center justify-center">
+      {failed ? (
+        <Icon className="w-7 h-7 text-accent-cyan" />
+      ) : (
+        <img
+          src={getMinecraftItemTextureUrl(item)}
+          alt=""
+          width={48}
+          height={48}
+          loading="lazy"
+          onError={() => setFailed(true)}
+          style={{ imageRendering: 'pixelated' }}
+          className="w-10 h-10 sm:w-12 sm:h-12 transition-transform duration-200 ease-out-Quart group-hover:scale-110"
+        />
+      )}
+    </span>
+  );
+};
 
 export const ToolsShowcase: React.FC = () => {
   const { t } = useLanguage();
   const copy = t.toolsShowcase;
 
-  const tools = [
-    {
-      key: 'worldMap',
-      to: '/world',
-      icon: Map,
-      featured: true,
-      data: copy.items.worldMap,
-    },
-    {
-      key: 'status',
-      to: '/tools/status',
-      icon: Activity,
-      featured: true,
-      data: copy.items.status,
-    },
-    {
-      key: 'enchanting',
-      to: '/tools/enchanting',
-      icon: Sparkles,
-      featured: false,
-      data: copy.items.enchanting,
-    },
-    {
-      key: 'chunkLoader',
-      to: '/tools/chunk-loader',
-      icon: Grid3X3,
-      featured: false,
-      data: copy.items.chunkLoader,
-    },
-    {
-      key: 'storage',
-      to: '/tools/storage',
-      icon: Database,
-      featured: false,
-      data: copy.items.storage,
-    },
-    {
-      key: 'archive',
-      to: '/tools/archive',
-      icon: Archive,
-      featured: false,
-      data: copy.items.archive,
-    },
-  ];
-
   return (
-    <section
-      id="tools-hub"
-      className="relative py-24 sm:py-28 bg-bg-secondary/50 border-t border-white/[0.06]"
-    >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="max-w-2xl text-left mb-12">
-          <div className="mb-3">
-            <Badge variant="cyan">{copy.tag}</Badge>
-          </div>
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-heading font-bold tracking-tight text-text-primary">
-            {copy.title}{' '}
-            <span className="text-accent-cyan">{copy.titleAccent}</span>
-          </h2>
-          <p className="mt-3 text-sm sm:text-base text-text-secondary leading-relaxed">
-            {copy.subtitle}
-          </p>
-        </div>
+    <section id="tools-hub" className="relative py-24 sm:py-28 bg-bg-secondary">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <SectionHeading
+          title={copy.title}
+          accent={copy.titleAccent}
+          subtitle={copy.subtitle}
+          className="mb-12"
+        />
 
-        {/* Balanced 6-Card Suite Grid (2 Featured Cyan Highlighted + 4 Standard) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {tools.map((tool) => {
-            const Icon = tool.icon;
+        <ul className="grid md:grid-cols-2 gap-x-12 border-t border-white/10">
+          {TOOLS.map((tool) => {
+            const data = copy.items[tool.key];
             return (
-              <Link
-                key={tool.key}
-                to={tool.to}
-                className={`group glass-panel hover-lift rounded-2xl p-6 text-left flex flex-col justify-between relative overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-cyan/80 ${
-                  tool.featured
-                    ? 'border-gradient-cyan'
-                    : 'hover:border-accent-cyan/35'
-                }`}
-              >
-                {/* Quiet corner cyan bloom on hover */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -top-16 -right-16 w-44 h-44 rounded-full bg-accent-cyan/[0.07] blur-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-                />
-
-                <div>
-                  <div className="flex items-center justify-between gap-3 mb-5">
-                    <div className="w-11 h-11 rounded-xl bg-accent-cyan/10 border border-accent-cyan/25 flex items-center justify-center text-accent-cyan group-hover:bg-accent-cyan group-hover:text-[#061018] transition-[background-color,color] duration-200">
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <span className="px-2.5 py-1 rounded-full text-[11px] font-mono bg-white/[0.04] border border-white/10 text-text-secondary group-hover:border-accent-cyan/30 group-hover:text-accent-cyan transition-colors">
-                      {tool.data.badge}
+              <li key={tool.key} className="border-b border-white/10">
+                <Link
+                  to={tool.to}
+                  className="group flex items-start gap-5 py-6 h-full focus-visible:outline-offset-4"
+                >
+                  <ItemSlot item={tool.item} icon={tool.icon} />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-start justify-between gap-3">
+                      <span className="font-heading font-semibold text-lg sm:text-xl text-text-primary group-hover:text-accent-cyan transition-colors">
+                        {data.title}
+                      </span>
+                      <ArrowUpRight className="w-5 h-5 mt-1 shrink-0 text-text-muted group-hover:text-accent-cyan transition-[color,transform] duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                     </span>
-                  </div>
-
-                  <h3 className="text-lg sm:text-xl font-heading font-semibold text-text-primary group-hover:text-accent-cyan transition-colors mb-2">
-                    {tool.data.title}
-                  </h3>
-
-                  <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
-                    {tool.data.desc}
-                  </p>
-                </div>
-
-                <div className="mt-6 pt-4 border-t border-white/[0.06] flex items-center justify-between text-xs font-mono text-text-secondary group-hover:text-accent-cyan transition-colors">
-                  <span>{copy.openTool}</span>
-                  <ArrowUpRight className="w-4 h-4 transition-transform duration-200 ease-out-Quart group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </div>
-              </Link>
+                    <span className="mt-1.5 block text-base text-text-secondary leading-relaxed">
+                      {data.desc}
+                    </span>
+                  </span>
+                </Link>
+              </li>
             );
           })}
-        </div>
+        </ul>
       </div>
     </section>
   );

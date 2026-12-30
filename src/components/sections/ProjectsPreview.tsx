@@ -5,7 +5,7 @@ import type { ProjectCategoryKey, ProjectSlot } from '../../types';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useSiteContent } from '../../context/SiteContentContext';
-import { Badge } from '../ui/Badge';
+import { SectionHeading } from '../ui/SectionHeading';
 import { ProjectFormModal } from '../admin/lazyModals';
 
 const STATUS_LABELS = {
@@ -86,6 +86,8 @@ export const ProjectsPreview: React.FC = () => {
       ? projects
       : projects.filter((slot) => slot.category === selectedCategory);
 
+  const asRows = filteredSlots.length <= 4;
+
   const handleMoveProject = async (id: string, targetPosition: number) => {
     if (reorderingId) return;
     setActionError(null);
@@ -116,22 +118,13 @@ export const ProjectsPreview: React.FC = () => {
   return (
     <section
       id="projects"
-      className="relative py-24 sm:py-32 bg-bg-main border-t border-white/[0.06]"
+      className="relative py-24 sm:py-28 bg-bg-main"
     >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 text-left">
-          <div className="max-w-xl">
-            <div className="mb-3">
-              <Badge variant="cyan">{t.projects.tag}</Badge>
-            </div>
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-heading font-bold tracking-tight text-text-primary">
-              {t.projects.title}{' '}
-              <span className="text-accent-cyan">{t.projects.titleAccent}</span>
-            </h2>
-            <p className="mt-3 text-sm sm:text-base text-text-secondary leading-relaxed">
-              {t.projects.subtitle}
-            </p>
+          <div className="max-w-3xl">
+            <SectionHeading title={t.projects.title} accent={t.projects.titleAccent} subtitle={t.projects.subtitle} />
           </div>
 
           {isAdmin && (
@@ -198,10 +191,8 @@ export const ProjectsPreview: React.FC = () => {
           })}
         </div>
 
-        {/* Project Cards Grid */}
-        <div
-          className={`grid grid-cols-1 md:grid-cols-2 gap-6 ${projects.length > 2 ? 'lg:grid-cols-3' : ''}`}
-        >
+        {/* A few projects get a full-width row each; longer lists fall back to a card grid. */}
+        <div className={asRows ? 'space-y-2' : 'grid grid-cols-1 md:grid-cols-2 gap-2'}>
           {filteredSlots.map((slot, idx) => {
             const title = lang === 'it' ? slot.titleIt : slot.titleEn;
             const desc = lang === 'it' ? slot.descIt : slot.descEn;
@@ -216,32 +207,41 @@ export const ProjectsPreview: React.FC = () => {
               : projects.length;
 
             return (
-              <div
+              <article
                 key={slot.id}
-                className="group glass-panel hover-lift rounded-2xl p-3 flex flex-col justify-between text-left hover:border-accent-cyan/30"
+                className={`group bg-bg-secondary flex flex-col ${
+                  asRows ? `lg:grid lg:grid-cols-12 ${idx % 2 === 1 ? 'lg:[direction:rtl]' : ''}` : ''
+                }`}
               >
-                <div>
-                  <div className="aspect-[16/10] w-full rounded-xl overflow-hidden img-outline-dark mb-4 relative bg-[#0E131B]">
-                    {slot.coverImage ? (
-                      <img
-                        src={slot.coverImage}
-                        alt={title}
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        loading="lazy"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center">
-                        <img src={fermiumLogo} alt="" className="w-16 h-16 rounded-xl opacity-40" />
-                      </div>
-                    )}
-                    <div className="absolute top-3 left-3">
-                      <Badge variant="neutral">
-                        {t.projects.categories[slot.category]}
-                      </Badge>
-                    </div>
+                <div
+                  className={`relative overflow-hidden aspect-[16/10] ${
+                    asRows ? 'lg:col-span-7 lg:aspect-auto lg:min-h-[26rem]' : ''
+                  } ${slot.coverImage ? 'bg-bg-card' : 'chunk-grid'}`}
+                >
+                  {slot.coverImage ? (
+                    <img
+                      src={slot.coverImage}
+                      alt={title}
+                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <img
+                      src={fermiumLogo}
+                      alt=""
+                      className="absolute inset-0 m-auto w-24 h-24 opacity-50"
+                    />
+                  )}
+                </div>
+
+                <div
+                  className={`p-6 sm:p-8 text-left ${
+                    asRows ? 'lg:col-span-5 lg:p-10 lg:[direction:ltr] flex flex-col justify-center' : ''
+                  }`}
+                >
                     {isAdmin && (
-                      <div className="absolute top-3 right-3 z-20 flex items-center gap-1">
-                        <span className="px-2 py-1 rounded-lg bg-[#0B0F14]/85 border border-white/15 text-[10px] font-mono text-accent-cyan backdrop-blur-md">
+                      <div className="flex items-center gap-1 mb-4">
+                        <span className="px-2 py-1 rounded-lg bg-[#071318]/85 border border-white/15 text-[10px] font-mono text-accent-cyan backdrop-blur-md">
                           #{globalIndex >= 0 ? globalIndex + 1 : slot.slotNumber}
                         </span>
                         <button
@@ -250,7 +250,7 @@ export const ProjectsPreview: React.FC = () => {
                           onClick={() => handleMoveProject(slot.id, prevGlobalPos)}
                           aria-label={isIt ? `Sposta ${title} prima` : `Move ${title} earlier`}
                           title={isIt ? 'Sposta prima' : 'Move earlier'}
-                          className="p-1.5 rounded-lg bg-[#0B0F14]/85 border border-white/15 text-text-secondary hover:text-accent-cyan hover:border-accent-cyan/50 backdrop-blur-md transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                          className="p-1.5 rounded-lg bg-[#071318]/85 border border-white/15 text-text-secondary hover:text-accent-cyan hover:border-accent-cyan/50 backdrop-blur-md transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
                         >
                           <ChevronLeft className="w-3.5 h-3.5" />
                         </button>
@@ -260,7 +260,7 @@ export const ProjectsPreview: React.FC = () => {
                           onClick={() => handleMoveProject(slot.id, nextGlobalPos)}
                           aria-label={isIt ? `Sposta ${title} dopo` : `Move ${title} later`}
                           title={isIt ? 'Sposta dopo' : 'Move later'}
-                          className="p-1.5 rounded-lg bg-[#0B0F14]/85 border border-white/15 text-text-secondary hover:text-accent-cyan hover:border-accent-cyan/50 backdrop-blur-md transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                          className="p-1.5 rounded-lg bg-[#071318]/85 border border-white/15 text-text-secondary hover:text-accent-cyan hover:border-accent-cyan/50 backdrop-blur-md transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
                         >
                           <ChevronRight className="w-3.5 h-3.5" />
                         </button>
@@ -275,7 +275,7 @@ export const ProjectsPreview: React.FC = () => {
                           }}
                           aria-label={isIt ? `Modifica ${title}` : `Edit ${title}`}
                           title={isIt ? 'Modifica progetto' : 'Edit project'}
-                          className="p-1.5 rounded-lg bg-[#0B0F14]/85 border border-white/15 text-text-secondary hover:text-accent-cyan hover:border-accent-cyan/50 backdrop-blur-md transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg bg-[#071318]/85 border border-white/15 text-text-secondary hover:text-accent-cyan hover:border-accent-cyan/50 backdrop-blur-md transition-colors cursor-pointer"
                         >
                           <Pencil className="w-3.5 h-3.5" />
                         </button>
@@ -284,25 +284,22 @@ export const ProjectsPreview: React.FC = () => {
                           onClick={() => handleDeleteProject(slot)}
                           aria-label={isIt ? `Elimina ${title}` : `Delete ${title}`}
                           title={isIt ? 'Elimina progetto' : 'Delete project'}
-                          className="p-1.5 rounded-lg bg-[#0B0F14]/85 border border-white/15 text-text-secondary hover:text-rose-400 hover:border-rose-500/50 backdrop-blur-md transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg bg-[#071318]/85 border border-white/15 text-text-secondary hover:text-rose-400 hover:border-rose-500/50 backdrop-blur-md transition-colors cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     )}
-                  </div>
-
-                  <div className="px-2 pb-2">
-                    <h3 className="text-lg font-heading font-semibold text-text-primary group-hover:text-accent-cyan transition-colors mb-1.5">
-                      {title}
-                    </h3>
-                    <p className="text-sm sm:text-base text-text-secondary leading-relaxed">
-                      {desc}
-                    </p>
-                    <ProjectDetails slot={slot} isIt={isIt} showMissing={isAdmin} />
-                  </div>
+                  <p className="text-sm text-accent-cyan">{t.projects.categories[slot.category]}</p>
+                  <h3 className="mt-1 text-2xl sm:text-3xl font-heading font-bold text-text-primary">
+                    {title}
+                  </h3>
+                  <p className="mt-4 text-base text-text-secondary leading-relaxed whitespace-pre-line">
+                    {desc}
+                  </p>
+                  <ProjectDetails slot={slot} isIt={isIt} showMissing={isAdmin} />
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>

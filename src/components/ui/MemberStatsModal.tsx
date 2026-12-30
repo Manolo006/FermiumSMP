@@ -32,6 +32,10 @@ import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useDialogFocus } from '../../hooks/useDialogFocus';
 import { prefersReducedMotion } from '../../utils/motion';
 
+/** Must match rounded-md / rounded-3xl in tailwind.config.js so the morph does not jump. */
+const NAMETAG_RADIUS = 3;
+const PANEL_RADIUS = 8;
+
 type BreakdownCategory = 'mined' | 'placed' | 'mobs';
 
 interface MemberStatsModalProps {
@@ -249,7 +253,7 @@ export const MemberStatsModal: React.FC<MemberStatsModalProps> = ({
         margin: 0,
       });
 
-      const pillRadius = Math.max(16, Math.round(dst.pillRect.height / 2));
+      const pillRadius = NAMETAG_RADIUS;
 
       tl.to(
         panelRef.current,
@@ -436,7 +440,7 @@ export const MemberStatsModal: React.FC<MemberStatsModalProps> = ({
             );
           }
 
-          const startRadius = Math.max(16, Math.round(src.pillRect.height / 2));
+          const startRadius = NAMETAG_RADIUS;
 
           // 1) Name Pill expands smoothly from exact pillRect -> centered targetPanelRect (zero stretch!)
           tl.fromTo(
@@ -455,7 +459,7 @@ export const MemberStatsModal: React.FC<MemberStatsModalProps> = ({
               top: targetPanelRect.top,
               width: targetPanelRect.width,
               height: targetPanelRect.height,
-              borderRadius: 24,
+              borderRadius: PANEL_RADIUS,
               duration: 0.48,
               ease: 'power3.out',
               onComplete: () => {
@@ -862,7 +866,7 @@ export const MemberStatsModal: React.FC<MemberStatsModalProps> = ({
       <div
         ref={backdropRef}
         onClick={handleAnimatedClose}
-        className="gsap-morph-actor fixed inset-0 bg-[#080A0D]/80 backdrop-blur-xl"
+        className="gsap-morph-actor fixed inset-0 bg-[#050D10]/80 backdrop-blur-xl"
       />
 
       {/* Previous / Next Player Desktop Controls */}
@@ -891,7 +895,7 @@ export const MemberStatsModal: React.FC<MemberStatsModalProps> = ({
         ref={panelRef}
         onClick={(e) => e.stopPropagation()}
         style={{ borderColor: theme.borderCss }}
-        className="gsap-morph-actor relative z-10 w-full max-w-4xl frosted-name-pill rounded-3xl p-5 sm:p-7 border overflow-hidden my-auto"
+        className="gsap-morph-actor relative z-10 w-full max-w-4xl mc-nametag rounded-3xl p-5 sm:p-7 border overflow-hidden my-auto"
       >
         {/* Top Ambient Role Glow */}
         <div
@@ -985,7 +989,7 @@ export const MemberStatsModal: React.FC<MemberStatsModalProps> = ({
           {/* Left Pedestal: Bust moves continuously here on open! */}
           <div
             data-hud-box
-            className="gsap-morph-actor md:col-span-4 rounded-2xl bg-[#11141A]/85 border border-white/[0.07] p-5 flex flex-col items-center justify-between relative overflow-hidden"
+            className="gsap-morph-actor md:col-span-4 rounded-2xl bg-[#0A1A21]/85 border border-white/[0.07] p-5 flex flex-col items-center justify-between relative overflow-hidden"
           >
             <div data-hud-chrome className="w-full flex items-center justify-end z-10">
               <button
@@ -1077,7 +1081,7 @@ export const MemberStatsModal: React.FC<MemberStatsModalProps> = ({
                 const breakdownKey = card.breakdown;
                 const isInteractive = Boolean(breakdownKey);
                 const isActive = Boolean(breakdownKey && activeBreakdown === breakdownKey);
-                const cardClassName = `group/tile w-full rounded-2xl bg-[#11141A]/90 border ${
+                const cardClassName = `group/tile w-full rounded-2xl bg-[#0A1A21]/90 border ${
                   isActive && card.activeClass
                     ? card.activeClass
                     : `border-white/[0.07] ${card.hoverBorder}`
@@ -1161,7 +1165,7 @@ export const MemberStatsModal: React.FC<MemberStatsModalProps> = ({
             {activeBreakdownMeta ? (
               <div
                 key={activeBreakdown}
-                className={`rounded-2xl bg-[#11141A]/95 border ${activeBreakdownMeta.borderClass} p-4 flex flex-col gap-3 animate-dropdown-in`}
+                className={`rounded-2xl bg-[#0A1A21]/95 border ${activeBreakdownMeta.borderClass} p-4 flex flex-col gap-3 animate-dropdown-in`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
@@ -1285,7 +1289,7 @@ export const MemberStatsModal: React.FC<MemberStatsModalProps> = ({
                 {/* Server Rank & Progress vs Leader */}
                 <div
                   data-stat-card
-                  className="rounded-2xl bg-[#11141A]/90 border border-white/[0.07] p-4 flex flex-col justify-between gap-3"
+                  className="rounded-2xl bg-[#0A1A21]/90 border border-white/[0.07] p-4 flex flex-col justify-between gap-3"
                 >
                   <div className="text-[11px] font-mono uppercase tracking-wider text-text-muted">
                     {isIt ? 'Indice Attività vs Top Server' : 'Server Leaderboard Share'}
@@ -1343,7 +1347,7 @@ export const MemberStatsModal: React.FC<MemberStatsModalProps> = ({
                 {/* Top 3 Mined Blocks with Real 16x16 Minecraft Textures */}
                 <div
                   data-stat-card
-                  className="rounded-2xl bg-[#11141A]/90 border border-white/[0.07] p-4 flex flex-col justify-between gap-2.5"
+                  className="rounded-2xl bg-[#0A1A21]/90 border border-white/[0.07] p-4 flex flex-col justify-between gap-2.5"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-mono uppercase tracking-wider text-text-muted">
