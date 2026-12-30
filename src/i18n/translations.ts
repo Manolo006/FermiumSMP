@@ -218,7 +218,7 @@ export const translations = {
       checkingBadge: 'CONTROLLO LIVE...',
       offlineTitle: 'Nessun membro è in diretta in questo momento',
       offlineSubtitle:
-        'Quando un membro avvia una live su Twitch o YouTube, il player appare qui in automatico. Clicca su un creator a destra per caricare il suo canale.',
+        'Quando un membro avvia una live su Twitch o YouTube, il player appare qui in automatico. Scegli un creator per aprire il suo canale.',
       previewingChannel: 'Canale:',
       openExternal: 'Apri canale',
       rosterTitle: 'Canali dei Membri',
@@ -450,7 +450,7 @@ export const translations = {
       checkingBadge: 'CHECKING LIVE...',
       offlineTitle: 'No member is streaming right now',
       offlineSubtitle:
-        'As soon as a member goes live on Twitch or YouTube, the stream player will automatically appear here. Click on any creator on the right to load their channel.',
+        'As soon as a member goes live on Twitch or YouTube, the stream player will automatically appear here. Pick a creator to open their channel.',
       previewingChannel: 'Channel:',
       openExternal: 'Open channel',
       rosterTitle: 'Member Channels',

@@ -5,18 +5,38 @@ import { AdminAuthProvider } from './context/AdminAuthContext';
 import { SiteContentProvider } from './context/SiteContentContext';
 import { Layout } from './components/layout/Layout';
 import { Home } from './pages/Home';
-import { TmcToolsPage } from './pages/TmcToolsPage';
-import { ArchivePage } from './pages/ArchivePage';
-import { WorldMapPage } from './pages/WorldMapPage';
-import { ChunkLoaderPage } from './pages/ChunkLoaderPage';
-import { EnchantingPage } from './pages/EnchantingPage';
-import { ServerStatusPage } from './pages/ServerStatusPage';
-import { StaffPage } from './pages/StaffPage';
-import { LeaderboardPage } from './pages/LeaderboardPage';
-import { TimelinePage } from './pages/TimelinePage';
-import { PlaceholderPage } from './pages/PlaceholderPage';
 import { SECRET_LAB_PATH, SecretHotkeyListener } from './_secret_lab/secretGate';
 
+const TmcToolsPage = React.lazy(() =>
+  import('./pages/TmcToolsPage').then((m) => ({ default: m.TmcToolsPage }))
+);
+const ArchivePage = React.lazy(() =>
+  import('./pages/ArchivePage').then((m) => ({ default: m.ArchivePage }))
+);
+const WorldMapPage = React.lazy(() =>
+  import('./pages/WorldMapPage').then((m) => ({ default: m.WorldMapPage }))
+);
+const ChunkLoaderPage = React.lazy(() =>
+  import('./pages/ChunkLoaderPage').then((m) => ({ default: m.ChunkLoaderPage }))
+);
+const EnchantingPage = React.lazy(() =>
+  import('./pages/EnchantingPage').then((m) => ({ default: m.EnchantingPage }))
+);
+const ServerStatusPage = React.lazy(() =>
+  import('./pages/ServerStatusPage').then((m) => ({ default: m.ServerStatusPage }))
+);
+const StaffPage = React.lazy(() =>
+  import('./pages/StaffPage').then((m) => ({ default: m.StaffPage }))
+);
+const LeaderboardPage = React.lazy(() =>
+  import('./pages/LeaderboardPage').then((m) => ({ default: m.LeaderboardPage }))
+);
+const TimelinePage = React.lazy(() =>
+  import('./pages/TimelinePage').then((m) => ({ default: m.TimelinePage }))
+);
+const PlaceholderPage = React.lazy(() =>
+  import('./pages/PlaceholderPage').then((m) => ({ default: m.PlaceholderPage }))
+);
 const SecretRankLabPage = React.lazy(() => import('./_secret_lab/SecretRankLabPage'));
 
 export const App: React.FC = () => {
@@ -48,11 +68,7 @@ export const App: React.FC = () => {
                 <Route path="/leaderboard" element={<LeaderboardPage />} />
                 <Route
                   path={SECRET_LAB_PATH}
-                  element={
-                    <React.Suspense fallback={null}>
-                      <SecretRankLabPage />
-                    </React.Suspense>
-                  }
+                  element={<SecretRankLabPage />}
                 />
                 <Route path="*" element={<Home />} />
               </Routes>

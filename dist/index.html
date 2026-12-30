@@ -2,7 +2,7 @@
 <html lang="it" class="dark scroll-smooth selection:bg-accent-cyan/30 selection:text-white">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="./assets/Fermium_logo.png" />
+    <link rel="icon" type="image/png" href="./favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Fermium SMP — Technical Minecraft Community</title>
     <meta name="description" content="Fermium SMP è una community Technical Survival Multiplayer di Minecraft dedicata a redstone, farm su larga scala e progetti collaborativi." />
@@ -19,6 +19,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Silkscreen:wght@400;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <script type="module" crossorigin src="./assets/app.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/createLucideIcon-CnratKW7.js">
     <link rel="stylesheet" crossorigin href="./assets/index.css">
   </head>
   <body class="bg-bg-main text-text-primary antialiased font-sans overflow-x-hidden min-h-screen">
@@ -31,12 +32,12 @@
       ) {
         var link = document.createElement('link');
         link.rel = 'stylesheet';
-        link.href = './dist/assets/index.css?v=20261209-1';
+        link.href = './dist/assets/index.css?v=20261230-1';
         document.head.appendChild(link);
 
         var script = document.createElement('script');
         script.type = 'module';
-        script.src = './dist/assets/app.js?v=20261209-1';
+        script.src = './dist/assets/app.js?v=20261230-1';
         document.body.appendChild(script);
       }
     </script>

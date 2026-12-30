@@ -758,6 +758,16 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
         );
       }
       const docId = item.id?.trim() || makeSlugId('schem', item.name);
+      // A Firestore document cannot exceed 1 MiB, and file plus photos share the same one.
+      const embeddedSize = [item.fileUrl || item.url, item.image || item.imageUrl, ...(item.images ?? [])]
+        .reduce((sum, value) => sum + (value?.length ?? 0), 0);
+      if (embeddedSize > 1_000_000) {
+        throw new Error(
+          isIt
+            ? 'File e foto insieme superano il limite di 1 MB. Usa una foto più leggera o un link esterno al file.'
+            : 'File and photos together exceed the 1 MB limit. Use a lighter photo or an external file link.'
+        );
+      }
       const payload: Record<string, unknown> = {
         id: docId,
         name: item.name.trim(),

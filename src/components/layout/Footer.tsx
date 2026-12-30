@@ -1,15 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import fermiumLogo from '../../assets/logo/Fermium_logo.png';
+import fermiumLogo from '../../assets/logo/logo.webp';
 import { DISCORD_INVITE_URL } from '../../config/links';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { useScrollToSection } from '../../hooks/useScrollToSection';
 
 export const Footer: React.FC = () => {
   const { t } = useLanguage();
 
-  const scrollTo = (id: string) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-  };
+  const scrollTo = useScrollToSection();
 
   return (
     <footer className="bg-bg-main border-t border-white/[0.06] py-14 text-left">
@@ -20,7 +19,7 @@ export const Footer: React.FC = () => {
             <div className="flex items-center gap-3 mb-3">
               <img
                 src={fermiumLogo}
-                alt="Fermium SMP"
+                alt=""
                 className="w-7 h-7 object-contain"
               />
               <span className="font-heading font-bold text-base text-text-primary">
@@ -40,6 +39,7 @@ export const Footer: React.FC = () => {
             <ul className="space-y-2 text-sm text-text-secondary">
               <li>
                 <button
+                  type="button"
                   onClick={() => scrollTo('home')}
                   className="hover:text-text-primary transition-colors cursor-pointer"
                 >
@@ -48,6 +48,7 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <button
+                  type="button"
                   onClick={() => scrollTo('about')}
                   className="hover:text-text-primary transition-colors cursor-pointer"
                 >
@@ -56,6 +57,7 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <button
+                  type="button"
                   onClick={() => scrollTo('gallery')}
                   className="hover:text-text-primary transition-colors cursor-pointer"
                 >
@@ -73,6 +75,7 @@ export const Footer: React.FC = () => {
             <ul className="space-y-2 text-sm text-text-secondary">
               <li>
                 <button
+                  type="button"
                   onClick={() => scrollTo('members')}
                   className="hover:text-text-primary transition-colors cursor-pointer"
                 >
@@ -81,6 +84,7 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <button
+                  type="button"
                   onClick={() => scrollTo('projects')}
                   className="hover:text-text-primary transition-colors cursor-pointer"
                 >

@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
+import { useAdminAuth } from '../context/AdminAuthContext';
 import { Badge } from '../components/ui/Badge';
 import { ToolsSubNav } from '../components/navigation/ToolsSubNav';
 import { BLUEMAP_SITE_URL } from '../config/links';
@@ -104,6 +105,7 @@ function buildBlueMapHash(dimId: string, startPos: [number, number], mode: ViewM
 export const WorldMapPage: React.FC = () => {
   const { lang } = useLanguage();
   const isIt = lang === 'it';
+  const { isAdmin } = useAdminAuth();
 
   const [dimensions, setDimensions] = useState<DimensionState[]>(DEFAULT_DIMENSIONS);
   const [activeDimId, setActiveDimId] = useState<string>('world');
@@ -408,41 +410,51 @@ export const WorldMapPage: React.FC = () => {
               <div className="max-w-lg w-full rounded-2xl bg-[#141821] border border-accent-cyan/35 p-6 space-y-3 text-center shadow-2xl">
                 <Info className="w-7 h-7 text-accent-cyan mx-auto" />
                 <h2 className="font-heading text-lg font-bold text-text-primary">
-                  {isIt ? 'Sito Mappa Separato non ancora online' : 'Separate Map Site Not Live Yet'}
+                  {isAdmin
+                    ? isIt ? 'Sito Mappa Separato non ancora online' : 'Separate Map Site Not Live Yet'
+                    : isIt ? 'Mappa non ancora disponibile' : 'Map not available yet'}
                 </h2>
-                <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
-                  {isIt ? (
-                    <>
-                      Il sito è collegato a{' '}
-                      <code className="text-accent-cyan break-all">{BLUEMAP_SITE_URL}</code>, ma quel
-                      repository GitHub non è stato ancora creato/pubblicato. Crea il repository{' '}
-                      <code className="text-text-primary">FermiumSMP-Map</code> su GitHub, pusha la
-                      cartella Desktop <code className="text-text-primary">FermiumSMP-Map</code> e
-                      attiva GitHub Pages sul branch <code className="text-text-primary">main</code>.
-                    </>
-                  ) : (
-                    <>
-                      This page points to{' '}
-                      <code className="text-accent-cyan break-all">{BLUEMAP_SITE_URL}</code>, which
-                      has not been published yet. Create the{' '}
-                      <code className="text-text-primary">FermiumSMP-Map</code> repository on GitHub,
-                      push the Desktop <code className="text-text-primary">FermiumSMP-Map</code>{' '}
-                      folder, and enable GitHub Pages on branch{' '}
-                      <code className="text-text-primary">main</code>.
-                    </>
-                  )}
-                </p>
-                <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5">
-                  <a
-                    href="https://github.com/new?name=FermiumSMP-Map&visibility=public"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-accent-cyan text-[#061018] font-heading font-semibold text-xs hover:bg-accent-cyan-hover transition-colors"
-                  >
-                    <span>{isIt ? 'Crea Repo FermiumSMP-Map su GitHub' : 'Create FermiumSMP-Map on GitHub'}</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                </div>
+                {isAdmin ? (
+                  <>
+                    <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
+                      {isIt ? (
+                        <>
+                          Il sito è collegato a{' '}
+                          <code className="text-accent-cyan break-all">{BLUEMAP_SITE_URL}</code>, ma quel
+                          repository GitHub non è stato ancora creato/pubblicato. Crea il repository{' '}
+                          <code className="text-text-primary">FermiumSMP-Map</code> su GitHub, pusha la
+                          cartella Desktop <code className="text-text-primary">FermiumSMP-Map</code> e
+                          attiva GitHub Pages sul branch <code className="text-text-primary">main</code>.
+                        </>
+                      ) : (
+                        <>
+                          This page points to{' '}
+                          <code className="text-accent-cyan break-all">{BLUEMAP_SITE_URL}</code>, which
+                          has not been published yet. Create the{' '}
+                          <code className="text-text-primary">FermiumSMP-Map</code> repository on GitHub,
+                          push the Desktop <code className="text-text-primary">FermiumSMP-Map</code>{' '}
+                          folder, and enable GitHub Pages on branch{' '}
+                          <code className="text-text-primary">main</code>.
+                        </>
+                      )}
+                    </p>
+                    <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5">
+                      <a
+                        href="https://github.com/new?name=FermiumSMP-Map&visibility=public"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-accent-cyan text-[#061018] font-heading font-semibold text-xs hover:bg-accent-cyan-hover transition-colors"
+                      >
+                        <span>{isIt ? 'Crea Repo FermiumSMP-Map su GitHub' : 'Create FermiumSMP-Map on GitHub'}</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    </div>
+                  </>
+                ) : (
+                  <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
+                    {isIt ? 'Torna a trovarci più avanti.' : 'Please check back later.'}
+                  </p>
+                )}
               </div>
             </div>
           )}
@@ -454,7 +466,9 @@ export const WorldMapPage: React.FC = () => {
               <div className="absolute top-16 left-1/2 -translate-x-1/2 z-20 w-[92%] max-w-xl rounded-2xl bg-[#141821]/95 border border-accent-cyan/35 px-4 py-3 shadow-2xl backdrop-blur-md flex items-start gap-3">
                 <Info className="w-4 h-4 text-accent-cyan shrink-0 mt-0.5" />
                 <div className="text-xs text-text-secondary leading-relaxed flex-1">
-                  {isIt ? (
+                  {!isAdmin ? (
+                    isIt ? 'Mappa di questa dimensione non ancora disponibile.' : 'The map for this dimension is not available yet.'
+                  ) : isIt ? (
                     <>
                       La dimensione{' '}
                       <strong className="text-text-primary font-mono">{activeDimension.id}</strong> è
@@ -476,7 +490,7 @@ export const WorldMapPage: React.FC = () => {
                   type="button"
                   onClick={() => setDismissedEmptyAlert(activeDimension.id)}
                   className="p-1 rounded-lg text-text-muted hover:text-text-primary hover:bg-white/[0.06] cursor-pointer"
-                  aria-label="Dismiss"
+                  aria-label={isIt ? 'Chiudi avviso' : 'Dismiss'}
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>

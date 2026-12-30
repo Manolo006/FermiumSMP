@@ -13,7 +13,7 @@ import { usePlayerStats } from '../../hooks/usePlayerStats';
 import { Badge } from '../ui/Badge';
 import { MemberCard, type MemberCardOriginRects } from '../ui/MemberCard';
 import { MemberStatsModal } from '../ui/MemberStatsModal';
-import { MemberFormModal } from '../admin/AdminModals';
+import { MemberFormModal } from '../admin/lazyModals';
 import {
   isSecretKeyword,
   SECRET_LAB_PATH,
@@ -213,7 +213,7 @@ export const MembersPreview: React.FC = () => {
               type="button"
               onClick={() => setActionError(null)}
               className="text-rose-200/80 hover:text-white cursor-pointer"
-              aria-label="Chiudi errore"
+              aria-label={isIt ? 'Chiudi errore' : 'Dismiss error'}
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -330,15 +330,19 @@ export const MembersPreview: React.FC = () => {
         }}
       />
 
-      <MemberFormModal
-        isOpen={memberModalOpen}
-        initialMember={editingMember}
-        onClose={() => {
-          setMemberModalOpen(false);
-          setEditingMember(null);
-        }}
-        onSave={saveMember}
-      />
+      {isAdmin && (
+        <React.Suspense fallback={null}>
+          <MemberFormModal
+            isOpen={memberModalOpen}
+            initialMember={editingMember}
+            onClose={() => {
+              setMemberModalOpen(false);
+              setEditingMember(null);
+            }}
+            onSave={saveMember}
+          />
+        </React.Suspense>
+      )}
     </section>
   );
 };

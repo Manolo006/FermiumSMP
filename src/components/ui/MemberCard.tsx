@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BarChart3, Crown, Pencil, Trash2 } from 'lucide-react';
 import type { Member, MemberRoleGroup } from '../../types';
 import { getMemberSkinUrls } from '../../data/members';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export interface MemberCardOriginRects {
   pillRect: DOMRect;
@@ -58,6 +59,8 @@ export const MemberCard: React.FC<MemberCardProps> = ({
   onEdit,
   onDelete,
 }) => {
+  const { lang } = useLanguage();
+  const isIt = lang === 'it';
   const skinCandidates = useMemo(() => {
     const fallbacks = getMemberSkinUrls(member.name, 'bust', member.uuid);
     return member.customImageUrl ? [member.customImageUrl, ...fallbacks] : fallbacks;
@@ -127,8 +130,8 @@ export const MemberCard: React.FC<MemberCardProps> = ({
           <button
             type="button"
             onClick={() => onEdit?.(member)}
-            aria-label={`Modifica ${member.name}`}
-            title={`Modifica ${member.name}`}
+            aria-label={isIt ? `Modifica ${member.name}` : `Edit ${member.name}`}
+            title={isIt ? `Modifica ${member.name}` : `Edit ${member.name}`}
             className="p-1.5 rounded-lg bg-[#0E141D]/90 border border-white/15 text-text-secondary hover:text-accent-cyan hover:border-accent-cyan/50 backdrop-blur-md transition-colors cursor-pointer"
           >
             <Pencil className="w-3.5 h-3.5" />
@@ -136,8 +139,8 @@ export const MemberCard: React.FC<MemberCardProps> = ({
           <button
             type="button"
             onClick={() => onDelete?.(member)}
-            aria-label={`Rimuovi ${member.name}`}
-            title={`Rimuovi ${member.name}`}
+            aria-label={isIt ? `Rimuovi ${member.name}` : `Remove ${member.name}`}
+            title={isIt ? `Rimuovi ${member.name}` : `Remove ${member.name}`}
             className="p-1.5 rounded-lg bg-[#0E141D]/90 border border-white/15 text-text-secondary hover:text-rose-400 hover:border-rose-500/50 backdrop-blur-md transition-colors cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -154,7 +157,11 @@ export const MemberCard: React.FC<MemberCardProps> = ({
         <div className="absolute top-3 right-3 z-20 flex flex-col items-end gap-1.5 pointer-events-none">
           {typeof rank === 'number' && rank > 0 && rankStyle && (
             <span
-              aria-label={totalMembers ? `Posizione #${rank} su ${totalMembers}` : `Posizione #${rank}`}
+              aria-label={
+                totalMembers
+                  ? isIt ? `Posizione #${rank} su ${totalMembers}` : `Rank #${rank} of ${totalMembers}`
+                  : isIt ? `Posizione #${rank}` : `Rank #${rank}`
+              }
               className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold tabular-nums border backdrop-blur-md transition-transform duration-200 ease-out-Quart group-hover:-translate-y-0.5 ${rankStyle.badgeClass}`}
             >
               {rank <= 3 && <Crown className={`w-3 h-3 shrink-0 ${rankStyle.iconClass}`} />}
@@ -179,6 +186,7 @@ export const MemberCard: React.FC<MemberCardProps> = ({
             src={bustUrl}
             alt=""
             aria-hidden="true"
+            loading="lazy"
             className="absolute inset-0 w-full h-full object-contain blur-2xl scale-110 opacity-45 group-hover:opacity-75 group-hover:scale-125 transition-all duration-300 pointer-events-none"
           />
 

@@ -2,6 +2,7 @@ import React, { useEffect, useCallback } from 'react';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { GallerySlot } from '../../types';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { useDialogFocus } from '../../hooks/useDialogFocus';
 import { PlaceholderSurface } from './PlaceholderSurface';
 
 interface LightboxProps {
@@ -21,6 +22,8 @@ export const Lightbox: React.FC<LightboxProps> = ({
 }) => {
   const { t, lang } = useLanguage();
   const currentItem = items[currentIndex];
+  const caption = lang === 'it' ? currentItem?.captionIt : currentItem?.captionEn;
+  const dialogRef = useDialogFocus<HTMLDivElement>(isOpen && Boolean(currentItem));
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -49,10 +52,12 @@ export const Lightbox: React.FC<LightboxProps> = ({
 
   return (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label={`${t.gallery.placeholderTitle} ${currentIndex + 1} / ${items.length}`}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#070A0F]/92 backdrop-blur-2xl p-4 sm:p-8 overscroll-contain"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#070A0F]/92 backdrop-blur-2xl p-4 sm:p-8 overscroll-contain outline-none"
       onClick={onClose}
     >
       {/* Top Bar */}
@@ -114,8 +119,8 @@ export const Lightbox: React.FC<LightboxProps> = ({
             {currentItem.imageUrl ? (
               <img
                 src={currentItem.imageUrl}
-                alt={(lang === 'it' ? currentItem.captionIt : currentItem.captionEn) || `${t.gallery.placeholderTitle} #${currentItem.slotNumber}`}
-                className="w-full h-full object-cover"
+                alt={caption || `${t.gallery.placeholderTitle} #${currentItem.slotNumber}`}
+                className="w-full h-full object-contain"
               />
             ) : (
               <PlaceholderSurface
@@ -124,7 +129,7 @@ export const Lightbox: React.FC<LightboxProps> = ({
               />
             )}
           </div>
-          <p className="px-1 py-2 text-base text-text-primary">{(lang === 'it' ? currentItem.captionIt : currentItem.captionEn) || (lang === 'it' ? 'Didascalia da aggiungere' : 'Caption to be added')}</p>
+          {caption && <p className="px-1 py-2 text-base text-text-primary">{caption}</p>}
         </div>
       </div>
     </div>

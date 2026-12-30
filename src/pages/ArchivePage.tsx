@@ -23,6 +23,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import { useAdminAuth } from '../context/AdminAuthContext';
 import {
   useSiteContent,
@@ -30,7 +31,7 @@ import {
 } from '../context/SiteContentContext';
 import { Badge } from '../components/ui/Badge';
 import { ToolsSubNav } from '../components/navigation/ToolsSubNav';
-import { SchematicFormModal } from '../components/admin/AdminModals';
+import { SchematicFormModal } from '../components/admin/lazyModals';
 import {
   parseLitematicFromUrl,
   type ParsedLitematic,
@@ -177,6 +178,7 @@ const SchematicCard: React.FC<SchematicCardProps> = ({
             role="button"
             tabIndex={0}
             onKeyDown={(e) => {
+              if (e.target !== e.currentTarget) return;
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
                 onOpenLightbox(item, validManual, safeIdx, clickMode);
@@ -229,7 +231,7 @@ const SchematicCard: React.FC<SchematicCardProps> = ({
                   type="button"
                   onClick={(e) => stepImage(e, -1)}
                   aria-label={isIt ? 'Immagine precedente' : 'Previous image'}
-                  className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg bg-[#101216]/75 border border-white/15 text-white/85 hover:text-white hover:border-accent-cyan/60 opacity-0 group-hover/preview:opacity-100 transition-opacity cursor-pointer"
+                  className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg bg-[#101216]/75 border border-white/15 text-white/85 hover:text-white hover:border-accent-cyan/60 opacity-0 group-hover/preview:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
@@ -237,7 +239,7 @@ const SchematicCard: React.FC<SchematicCardProps> = ({
                   type="button"
                   onClick={(e) => stepImage(e, 1)}
                   aria-label={isIt ? 'Immagine successiva' : 'Next image'}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg bg-[#101216]/75 border border-white/15 text-white/85 hover:text-white hover:border-accent-cyan/60 opacity-0 group-hover/preview:opacity-100 transition-opacity cursor-pointer"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg bg-[#101216]/75 border border-white/15 text-white/85 hover:text-white hover:border-accent-cyan/60 opacity-0 group-hover/preview:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -299,7 +301,7 @@ const SchematicCard: React.FC<SchematicCardProps> = ({
               <div className="flex items-center gap-1.5 text-xs text-text-muted font-mono">
                 <Box className="w-3.5 h-3.5 text-accent-cyan shrink-0" />
                 <span>
-                  {item.blocks.toLocaleString('it-IT')}{' '}
+                  {item.blocks.toLocaleString(isIt ? 'it-IT' : 'en-US')}{' '}
                   {isIt ? 'blocchi' : 'blocks'}
                 </span>
               </div>
@@ -362,6 +364,7 @@ const SchematicLightbox: React.FC<SchematicLightboxProps> = ({
   onClose,
   onChangeState,
 }) => {
+  const dialogRef = useDialogFocus<HTMLDivElement>(Boolean(state));
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<{ active: boolean; x: number; y: number }>({
@@ -502,9 +505,12 @@ const SchematicLightbox: React.FC<SchematicLightboxProps> = ({
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0D10]/92 backdrop-blur-2xl p-3 sm:p-6"
+      aria-label={item.name}
+      tabIndex={-1}
+      className="outline-none fixed inset-0 z-50 flex items-center justify-center bg-[#0B0D10]/92 backdrop-blur-2xl p-3 sm:p-6"
       onClick={onClose}
     >
       {/* Top Bar */}
@@ -703,7 +709,7 @@ const SchematicLightbox: React.FC<SchematicLightboxProps> = ({
                       value={sliceY ?? parsed.sizeY - 1}
                       onChange={(e) => setSliceY(Number(e.target.value))}
                       className="w-24 sm:w-32 accent-[#F08832] cursor-pointer"
-                      aria-label="Layer height slice"
+                      aria-label={isIt ? 'Sezione altezza layer' : 'Layer height slice'}
                     />
                     <span className="text-[11px] font-mono text-text-primary min-w-[44px] text-right">
                       {(sliceY ?? parsed.sizeY - 1) + 1}/{parsed.sizeY}
@@ -715,7 +721,7 @@ const SchematicLightbox: React.FC<SchematicLightboxProps> = ({
                   <button
                     type="button"
                     onClick={() => setZoom((z) => Math.max(0.5, Number((z / 1.4).toFixed(2))))}
-                    aria-label="Zoom out"
+                    aria-label={isIt ? 'Riduci zoom' : 'Zoom out'}
                     className="p-1.5 rounded-lg text-text-secondary hover:text-white cursor-pointer"
                   >
                     <ZoomOut className="w-3.5 h-3.5" />
@@ -726,7 +732,7 @@ const SchematicLightbox: React.FC<SchematicLightboxProps> = ({
                   <button
                     type="button"
                     onClick={() => setZoom((z) => Math.min(12, Number((z * 1.4).toFixed(2))))}
-                    aria-label="Zoom in"
+                    aria-label={isIt ? 'Aumenta zoom' : 'Zoom in'}
                     className="p-1.5 rounded-lg text-text-secondary hover:text-white cursor-pointer"
                   >
                     <ZoomIn className="w-3.5 h-3.5" />
@@ -770,7 +776,7 @@ const SchematicLightbox: React.FC<SchematicLightboxProps> = ({
               {item.dimensions && <span>{item.dimensions}</span>}
               {typeof item.blocks === 'number' && (
                 <span>
-                  {item.blocks.toLocaleString('it-IT')}{' '}
+                  {item.blocks.toLocaleString(isIt ? 'it-IT' : 'en-US')}{' '}
                   {isIt ? 'blocchi' : 'blocks'}
                 </span>
               )}
@@ -994,7 +1000,7 @@ export const ArchivePage: React.FC = () => {
               type="button"
               onClick={() => setActionError(null)}
               className="text-rose-200/80 hover:text-white cursor-pointer"
-              aria-label="Chiudi errore"
+              aria-label={isIt ? 'Chiudi errore' : 'Dismiss error'}
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -1077,15 +1083,19 @@ export const ArchivePage: React.FC = () => {
         }
       />
 
-      <SchematicFormModal
-        isOpen={schemModalOpen}
-        initialSchematic={editingSchematic}
-        onClose={() => {
-          setSchemModalOpen(false);
-          setEditingSchematic(null);
-        }}
-        onSave={saveSchematic}
-      />
+      {isAdmin && (
+        <React.Suspense fallback={null}>
+          <SchematicFormModal
+            isOpen={schemModalOpen}
+            initialSchematic={editingSchematic}
+            onClose={() => {
+              setSchemModalOpen(false);
+              setEditingSchematic(null);
+            }}
+            onSave={saveSchematic}
+          />
+        </React.Suspense>
+      )}
     </div>
   );
 };

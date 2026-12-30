@@ -23,7 +23,7 @@ import { useLanguage } from '../../i18n/LanguageContext';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useSiteContent } from '../../context/SiteContentContext';
 import { Badge } from '../ui/Badge';
-import { VideoFormModal } from '../admin/AdminModals';
+import { VideoFormModal } from '../admin/lazyModals';
 
 interface LiveStreamStatus {
   memberId: string;
@@ -394,11 +394,15 @@ export const MediaSection: React.FC = () => {
           {/* Left: 16:9 Stream Player Frame */}
           <div className="lg:col-span-7 flex flex-col">
             <div className="glass-panel border-gradient-cyan rounded-2xl p-2.5 flex-1 flex flex-col justify-between">
-              <div className="aspect-[16/9] w-full rounded-xl overflow-hidden img-outline-dark bg-[#0A0E14] relative">
+              <div
+                className={`w-full rounded-xl overflow-hidden img-outline-dark bg-[#0A0E14] relative flex ${
+                  activeCreator ? 'aspect-[16/9]' : 'flex-1 min-h-[320px]'
+                }`}
+              >
                 {activeCreator ? (
                   renderStreamIframe(activeCreator)
                 ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center p-6 sm:p-10 text-center relative overflow-hidden">
+                  <div className="w-full flex flex-col items-center justify-center p-6 sm:p-10 text-center relative overflow-hidden">
                     <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(34,211,238,0.09),transparent_65%)] pointer-events-none" />
                     <div className="w-14 h-14 rounded-2xl bg-accent-cyan/10 border border-accent-cyan/25 flex items-center justify-center text-accent-cyan mb-4">
                       <Radio className="w-6 h-6" />
@@ -559,12 +563,13 @@ export const MediaSection: React.FC = () => {
                         tabIndex={0}
                         onClick={() => handleSelectCreator(creator)}
                         onKeyDown={(e) => {
+                          if (e.target !== e.currentTarget) return;
                           if (e.key === 'Enter' || e.key === ' ') {
                             e.preventDefault();
                             handleSelectCreator(creator);
                           }
                         }}
-                        className={`w-full flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-xl border transition-[background-color,border-color,box-shadow] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-cyan/80 ${
+                        className={`w-full flex flex-col sm:flex-row lg:flex-col xl:flex-row sm:items-center lg:items-stretch xl:items-center justify-between gap-2.5 p-3 rounded-xl border transition-[background-color,border-color,box-shadow] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-cyan/80 ${
                           isSelected
                             ? 'bg-accent-cyan/[0.07] border-accent-cyan/50 shadow-glow-cyan'
                             : 'bg-white/[0.02] border-white/[0.06] hover:bg-white/[0.05] hover:border-white/15'
@@ -628,7 +633,7 @@ export const MediaSection: React.FC = () => {
                                 handleSelectCreator(creator, 'twitch');
                               }}
                               title={`Player Twitch: ${creator.twitchChannel}`}
-                              className={`px-2.5 py-1 rounded-lg text-[10px] font-mono font-medium border transition-colors cursor-pointer ${
+                              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-medium border transition-colors cursor-pointer ${
                                 isSelected && selectedPlatform === 'twitch'
                                   ? 'bg-[#9146FF] text-white border-[#9146FF]'
                                   : 'bg-[#9146FF]/15 text-[#c49fff] border-[#9146FF]/30 hover:bg-[#9146FF]/25'
@@ -646,7 +651,7 @@ export const MediaSection: React.FC = () => {
                                 handleSelectCreator(creator, 'youtube');
                               }}
                               title={`Player YouTube: ${creator.name}`}
-                              className={`px-2.5 py-1 rounded-lg text-[10px] font-mono font-medium border transition-colors cursor-pointer ${
+                              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-medium border transition-colors cursor-pointer ${
                                 isSelected && selectedPlatform === 'youtube'
                                   ? 'bg-red-600 text-white border-red-500'
                                   : 'bg-red-500/15 text-red-300 border-red-500/30 hover:bg-red-500/25'
@@ -662,7 +667,7 @@ export const MediaSection: React.FC = () => {
                                 rel="noopener noreferrer"
                                 onClick={(e) => e.stopPropagation()}
                                 title={`YouTube: ${creator.name}`}
-                                className="px-2.5 py-1 rounded-lg text-[10px] font-mono font-medium bg-red-500/15 text-red-300 border border-red-500/30 hover:bg-red-500/25 transition-colors inline-flex items-center gap-1"
+                                className="px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-medium bg-red-500/15 text-red-300 border border-red-500/30 hover:bg-red-500/25 transition-colors inline-flex items-center gap-1"
                               >
                                 <span>YouTube</span>
                                 <ExternalLink className="w-2.5 h-2.5" />
@@ -677,7 +682,7 @@ export const MediaSection: React.FC = () => {
                               rel="noopener noreferrer"
                               onClick={(e) => e.stopPropagation()}
                               title={`TikTok: @${creator.tiktokUsername}`}
-                              className="px-2.5 py-1 rounded-lg text-[10px] font-mono font-medium bg-white/[0.06] hover:bg-white/[0.14] text-text-primary border border-white/10 transition-colors inline-flex items-center gap-1"
+                              className="px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-medium bg-white/[0.06] hover:bg-white/[0.14] text-text-primary border border-white/10 transition-colors inline-flex items-center gap-1"
                             >
                               <span>TikTok</span>
                               <ExternalLink className="w-2.5 h-2.5" />
@@ -727,7 +732,7 @@ export const MediaSection: React.FC = () => {
                 type="button"
                 onClick={() => setVideoActionError(null)}
                 className="text-rose-200/80 hover:text-white cursor-pointer"
-                aria-label="Chiudi errore"
+                aria-label={isIt ? 'Chiudi errore' : 'Dismiss error'}
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -859,11 +864,15 @@ export const MediaSection: React.FC = () => {
         </div>
       </div>
 
-      <VideoFormModal
-        isOpen={videoModalOpen}
-        onClose={() => setVideoModalOpen(false)}
-        onSave={addVideo}
-      />
+      {isAdmin && (
+        <React.Suspense fallback={null}>
+          <VideoFormModal
+            isOpen={videoModalOpen}
+            onClose={() => setVideoModalOpen(false)}
+            onSave={addVideo}
+          />
+        </React.Suspense>
+      )}
     </section>
   );
 };

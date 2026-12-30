@@ -7,7 +7,7 @@ import { useSiteContent } from '../../context/SiteContentContext';
 import { getGallerySizeLabel } from '../../data/gallery';
 import { Badge } from '../ui/Badge';
 import { Lightbox } from '../ui/Lightbox';
-import { GalleryFormModal } from '../admin/AdminModals';
+import { GalleryFormModal } from '../admin/lazyModals';
 
 export const GalleryPreview: React.FC = () => {
   const { t, lang } = useLanguage();
@@ -99,7 +99,7 @@ export const GalleryPreview: React.FC = () => {
               type="button"
               onClick={() => setActionError(null)}
               className="text-rose-200/80 hover:text-white cursor-pointer"
-              aria-label="Chiudi errore"
+              aria-label={isIt ? 'Chiudi errore' : 'Dismiss error'}
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -125,7 +125,7 @@ export const GalleryPreview: React.FC = () => {
                   {slot.imageUrl && (
                     <img
                       src={slot.imageUrl}
-                                    alt={(isIt ? slot.captionIt : slot.captionEn) || t.gallery.placeholderTitle + slot.slotNumber}
+                      alt={(isIt ? slot.captionIt : slot.captionEn) || t.gallery.placeholderTitle + slot.slotNumber}
                       className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                       loading="lazy"
                     />
@@ -134,7 +134,15 @@ export const GalleryPreview: React.FC = () => {
                   <div className="absolute top-3 right-3 w-8 h-8 rounded-lg bg-[#0B0F14]/80 border border-white/15 backdrop-blur-md flex items-center justify-center text-text-secondary group-hover:text-accent-cyan group-hover:border-accent-cyan/40 transition-colors">
                     <Maximize2 className="w-3.5 h-3.5" />
                   </div>
-                  <span id={`caption-${slot.id}`} className="absolute inset-x-0 bottom-0 bg-[#0B0F14]/90 px-3 py-2 text-left text-sm text-white">{(isIt ? slot.captionIt : slot.captionEn) || (isIt ? 'Didascalia da aggiungere' : 'Caption to be added')}</span>
+                  {((isIt ? slot.captionIt : slot.captionEn) || isAdmin) && (
+                    <span
+                      id={`caption-${slot.id}`}
+                      className="absolute inset-x-0 bottom-0 bg-[#0B0F14]/90 px-3 py-2 text-left text-sm text-white"
+                    >
+                      {(isIt ? slot.captionIt : slot.captionEn) ||
+                        (isIt ? 'Didascalia da aggiungere' : 'Caption to be added')}
+                    </span>
+                  )}
                 </div>
               </button>
 
@@ -199,16 +207,20 @@ export const GalleryPreview: React.FC = () => {
         onNavigate={(idx) => setCurrentIndex(idx)}
       />
 
-      <GalleryFormModal
-        isOpen={modalOpen}
-        initialPhoto={editingPhoto}
-        totalPhotos={gallery.length}
-        onClose={() => {
-          setModalOpen(false);
-          setEditingPhoto(null);
-        }}
-        onSave={saveGalleryPhoto}
-      />
+      {isAdmin && (
+        <React.Suspense fallback={null}>
+          <GalleryFormModal
+            isOpen={modalOpen}
+            initialPhoto={editingPhoto}
+            totalPhotos={gallery.length}
+            onClose={() => {
+              setModalOpen(false);
+              setEditingPhoto(null);
+            }}
+            onSave={saveGalleryPhoto}
+          />
+        </React.Suspense>
+      )}
     </section>
   );
 };

@@ -127,7 +127,7 @@ const ErrorBanner: React.FC<{ message: string | null }> = ({ message }) => {
 // ============================================================================
 // 1. MEMBER MODAL (Add / Edit)
 // ============================================================================
-interface MemberFormModalProps {
+export interface MemberFormModalProps {
   isOpen: boolean;
   initialMember?: Member | null;
   onClose: () => void;
@@ -344,7 +344,7 @@ export const MemberFormModal: React.FC<MemberFormModalProps> = ({
 // ============================================================================
 // 2. PROJECT MODAL (Mandatory IT + EN + WebP Upload + Position)
 // ============================================================================
-interface ProjectFormModalProps {
+export interface ProjectFormModalProps {
   isOpen: boolean;
   initialProject?: ProjectSlot | null;
   totalProjects?: number;
@@ -675,7 +675,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
             ] as const).map(([key, label]) => (
               <label key={key} className="block text-sm text-text-primary">
                 {label}
-                <input type={key === 'projectDate' ? 'date' : key === 'recordSource' ? 'url' : 'text'} value={details[key] || ''} onChange={(e) => setDetails((current) => ({ ...current, [key]: e.target.value }))} className="mt-1 w-full rounded-xl border border-white/20 bg-[#080F14] px-3 py-2 text-white" />
+                <input type={key === 'projectDate' ? 'date' : key === 'recordSource' ? 'url' : 'text'} maxLength={key === 'recordIt' || key === 'recordEn' ? 300 : key === 'recordSource' ? 2048 : 40} value={details[key] || ''} onChange={(e) => setDetails((current) => ({ ...current, [key]: e.target.value }))} className="mt-1 w-full rounded-xl border border-white/20 bg-[#080F14] px-3 py-2 text-white" />
                 </label>
             ))}
             </fieldset>
@@ -719,7 +719,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
 // ============================================================================
 // 3. GALLERY MODAL (Upload / Edit WebP, Position & Grid Size)
 // ============================================================================
-interface GalleryFormModalProps {
+export interface GalleryFormModalProps {
   isOpen: boolean;
   initialPhoto?: GallerySlot | null;
   totalPhotos?: number;
@@ -969,7 +969,7 @@ export const GalleryFormModal: React.FC<GalleryFormModalProps> = ({
 // ============================================================================
 // 4. VIDEO MODAL (YouTube / TikTok Link)
 // ============================================================================
-interface VideoFormModalProps {
+export interface VideoFormModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (url: string) => Promise<void>;
@@ -1093,7 +1093,7 @@ export const VideoFormModal: React.FC<VideoFormModalProps> = ({
 // ============================================================================
 // 5. SCHEMATIC MODAL (.litematic Upload + Auto 3D Parsing + Optional Image)
 // ============================================================================
-interface SchematicFormModalProps {
+export interface SchematicFormModalProps {
   isOpen: boolean;
   initialSchematic?: ManagedSchematicItem | null;
   onClose: () => void;
@@ -1442,7 +1442,7 @@ export const SchematicFormModal: React.FC<SchematicFormModalProps> = ({
 // ============================================================================
 // 6. TIMELINE EVENT MODAL (Title + Image + Auto Server Day/Date)
 // ============================================================================
-interface TimelineEventFormModalProps {
+export interface TimelineEventFormModalProps {
   isOpen: boolean;
   initialEvent?: TimelineEventItem | null;
   onClose: () => void;

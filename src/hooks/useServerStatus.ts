@@ -53,7 +53,9 @@ export function useServerStatus(): UseServerStatusResult {
           playersOnline: typeof raw.playersOnline === 'number' ? raw.playersOnline : 0,
           botsOnline: typeof raw.botsOnline === 'number' ? raw.botsOnline : undefined,
           maxPlayers: typeof raw.maxPlayers === 'number' ? raw.maxPlayers : 20,
-          players: Array.isArray(raw.players) ? raw.players : [],
+          players: Array.isArray(raw.players)
+            ? raw.players.filter((p) => p && typeof p.name === 'string')
+            : [],
           version: typeof raw.version === 'string' ? raw.version : undefined,
           motd: typeof raw.motd === 'string' ? raw.motd : undefined,
           uptimeSeconds: typeof raw.uptimeSeconds === 'number' ? raw.uptimeSeconds : undefined,

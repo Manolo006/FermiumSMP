@@ -28,6 +28,9 @@ import type { MemberCardOriginRects } from './MemberCard';
 import { BlockTextureIcon, MobTextureIcon } from './MinecraftTextureIcon';
 import { getMemberSkinUrls } from '../../data/members';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { useAdminAuth } from '../../context/AdminAuthContext';
+import { useDialogFocus } from '../../hooks/useDialogFocus';
+import { prefersReducedMotion } from '../../utils/motion';
 
 type BreakdownCategory = 'mined' | 'placed' | 'mobs';
 
@@ -94,13 +97,6 @@ const ROLE_THEME: Record<
   },
 };
 
-function formatCompact(val: number, decimals = 0): string {
-  return val.toLocaleString('it-IT', {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  });
-}
-
 function getRankBadgeStyle(rank: number): string {
   if (rank === 1) {
     return 'bg-amber-400/20 border-amber-300/60 text-amber-300 shadow-[0_0_16px_rgba(251,191,36,0.3)]';
@@ -138,11 +134,17 @@ export const MemberStatsModal: React.FC<MemberStatsModalProps> = ({
 }) => {
   const { lang } = useLanguage();
   const isIt = lang === 'it';
+  const { isAdmin } = useAdminAuth();
+  const formatCompact = (val: number, decimals = 0) =>
+    val.toLocaleString(isIt ? 'it-IT' : 'en-US', {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    });
   const [skinMode, setSkinMode] = useState<'bust' | 'full'>('bust');
   const [activeBreakdown, setActiveBreakdown] = useState<BreakdownCategory | null>(null);
   const [showAllBreakdown, setShowAllBreakdown] = useState(false);
 
-  const rootRef = useRef<HTMLDivElement | null>(null);
+  const rootRef = useDialogFocus<HTMLDivElement>(Boolean(member && stats));
   const backdropRef = useRef<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const headerNameRef = useRef<HTMLSpanElement | null>(null);
@@ -163,7 +165,7 @@ export const MemberStatsModal: React.FC<MemberStatsModalProps> = ({
 
   const handleAnimatedClose = useCallback(() => {
     if (isClosingRef.current) return;
-    if (!panelRef.current || !backdropRef.current || !member) {
+    if (!panelRef.current || !backdropRef.current || !member || prefersReducedMotion()) {
       wasOpenRef.current = false;
       onClose();
       return;
@@ -384,6 +386,15 @@ export const MemberStatsModal: React.FC<MemberStatsModalProps> = ({
     const slideDir = navDirRef.current;
     wasOpenRef.current = true;
     navDirRef.current = 0;
+
+    // Reduced motion: no morph, tweens or count-ups, just the final values
+    if (prefersReducedMotion()) {
+      for (const item of metricTargets) {
+        const el = counterRefs.current[item.key];
+        if (el) el.textContent = `${formatCompact(item.target, item.decimals ?? 0)}${item.suffix ?? ''}`;
+      }
+      return;
+    }
 
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
@@ -673,9 +684,13 @@ export const MemberStatsModal: React.FC<MemberStatsModalProps> = ({
 
   const toggleSkinPose = () => {
     setSkinMode((p) => (p === 'bust' ? 'full' : 'bust'));
-    if (settledSkinImgRef.current) {
+    const img = settledSkinImgRef.current;
+    if (img) {
+      // Same element for both poses: restart the fallback chain for the new one
+      delete img.dataset.fallbackIdx;
+      if (prefersReducedMotion()) return;
       gsap.fromTo(
-        settledSkinImgRef.current,
+        img,
         { rotateY: -75, scale: 0.92, opacity: 0.4 },
         { rotateY: 0, scale: 1, opacity: 1, duration: 0.38, ease: 'power3.out', overwrite: 'auto' }
       );
@@ -840,7 +855,8 @@ export const MemberStatsModal: React.FC<MemberStatsModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={`${member.name} Minecraft Stats`}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto overscroll-contain"
+      tabIndex={-1}
+      className="outline-none fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto overscroll-contain"
     >
       {/* Blurred Backdrop */}
       <div
@@ -1013,7 +1029,7 @@ export const MemberStatsModal: React.FC<MemberStatsModalProps> = ({
 
               <img
                 ref={settledSkinImgRef}
-                key={`${member.id}-${skinMode}`}
+                key={member.id}
                 src={activeSkinUrl}
                 alt={member.name}
                 onError={(e) => handleSkinFallback(e, activeCandidates)}
@@ -1252,8 +1268,12 @@ export const MemberStatsModal: React.FC<MemberStatsModalProps> = ({
                   <div className="rounded-xl bg-white/[0.02] border border-white/[0.06] px-4 py-6 text-center text-xs font-mono text-text-secondary">
                     {activeBreakdownMeta.total > 0
                       ? isIt
-                        ? 'Classifica dettagliata pronta: aggiorna la mod server a v1.3.0 e le regole Firebase per popolare questa lista in automatico.'
-                        : 'Detailed breakdown ready: update the server mod to v1.3.0 and Firebase rules to populate this list automatically.'
+                        ? isAdmin
+                          ? 'Classifica dettagliata pronta: aggiorna la mod server a v1.3.0 e le regole Firebase per popolare questa lista in automatico.'
+                          : 'Dettaglio non ancora disponibile.'
+                        : isAdmin
+                          ? 'Detailed breakdown ready: update the server mod to v1.3.0 and Firebase rules to populate this list automatically.'
+                          : 'Breakdown not available yet.'
                       : isIt
                         ? 'Nessun dato registrato per questa categoria.'
                         : 'No recorded stats in this category yet.'}

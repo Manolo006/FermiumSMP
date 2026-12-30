@@ -1,11 +1,12 @@
 import React from 'react';
 import { Cpu, Layers, Users } from 'lucide-react';
-import aboutScreenshot from '../../assets/images/1.png';
+import aboutScreenshot from '../../assets/images/1.webp';
+import aboutScreenshotSmall from '../../assets/images/1-960.webp';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { Badge } from '../ui/Badge';
 
 export const About: React.FC = () => {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
 
   const icons = [
     <Cpu key="cpu" className="w-4 h-4 text-accent-cyan" />,
@@ -68,7 +69,9 @@ export const About: React.FC = () => {
               <div className="aspect-[4/3] w-full rounded-xl overflow-hidden img-outline-dark relative bg-[#0E131B]">
                 <img
                   src={aboutScreenshot}
-                  alt="Fermium SMP Redstone Engineering"
+                  srcSet={`${aboutScreenshotSmall} 960w, ${aboutScreenshot} 1920w`}
+                  sizes="(min-width: 1024px) 710px, 125vw"
+                  alt={lang === 'it' ? 'Macchinario redstone costruito su Fermium SMP' : 'Redstone machine built on Fermium SMP'}
                   className="w-full h-full object-cover"
                   loading="lazy"
                 />

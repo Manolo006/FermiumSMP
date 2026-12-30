@@ -1,11 +1,65 @@
 import React, { useState } from 'react';
 import { ChevronLeft, ChevronRight, FolderPlus, Pencil, Trash2, X } from 'lucide-react';
+import fermiumLogo from '../../assets/logo/logo.webp';
 import type { ProjectCategoryKey, ProjectSlot } from '../../types';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useSiteContent } from '../../context/SiteContentContext';
 import { Badge } from '../ui/Badge';
-import { ProjectFormModal } from '../admin/AdminModals';
+import { ProjectFormModal } from '../admin/lazyModals';
+
+const STATUS_LABELS = {
+  planned: { it: 'Pianificato', en: 'Planned' },
+  'in-progress': { it: 'In corso', en: 'In progress' },
+  completed: { it: 'Completato', en: 'Completed' },
+} as const;
+
+/** Visitors only see details that exist; staff also see which ones are missing. */
+const ProjectDetails: React.FC<{ slot: ProjectSlot; isIt: boolean; showMissing: boolean }> = ({
+  slot,
+  isIt,
+  showMissing,
+}) => {
+  const rows: { label: string; value: React.ReactNode }[] = [
+    {
+      label: isIt ? 'Stato' : 'Status',
+      value: slot.status ? STATUS_LABELS[slot.status]?.[isIt ? 'it' : 'en'] : null,
+    },
+    { label: isIt ? 'Versione Minecraft' : 'Minecraft version', value: slot.version },
+    { label: isIt ? 'Data' : 'Date', value: slot.projectDate },
+    { label: 'Record', value: isIt ? slot.recordIt : slot.recordEn },
+    { label: isIt ? 'Versione del record' : 'Record version', value: slot.recordVersion },
+    {
+      label: isIt ? 'Fonte del record' : 'Record source',
+      value:
+        slot.recordSource && /^https?:\/\//i.test(slot.recordSource) ? (
+          <a
+            className="text-accent-cyan underline hover:text-accent-cyan-hover"
+            href={slot.recordSource}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {isIt ? 'Apri la fonte' : 'Open source'}
+          </a>
+        ) : null,
+    },
+  ];
+  const visible = showMissing ? rows : rows.filter((row) => row.value);
+  if (visible.length === 0) return null;
+
+  return (
+    <dl className="mt-4 border-t border-white/10 pt-3 space-y-1 text-sm">
+      {visible.map((row) => (
+        <div key={row.label} className="flex flex-wrap gap-x-1.5">
+          <dt className="font-medium text-text-primary">{row.label}:</dt>
+          <dd className="text-text-secondary">
+            {row.value || (isIt ? 'da compilare' : 'to be filled in')}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+};
 
 export const ProjectsPreview: React.FC = () => {
   const { lang, t } = useLanguage();
@@ -102,7 +156,7 @@ export const ProjectsPreview: React.FC = () => {
               type="button"
               onClick={() => setActionError(null)}
               className="text-rose-200/80 hover:text-white cursor-pointer"
-              aria-label="Chiudi errore"
+              aria-label={isIt ? 'Chiudi errore' : 'Dismiss error'}
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -117,6 +171,7 @@ export const ProjectsPreview: React.FC = () => {
               cat === 'all'
                 ? projects.length
                 : projects.filter((s) => s.category === cat).length;
+            if (count === 0 && cat !== 'all') return null;
 
             return (
               <button
@@ -144,7 +199,9 @@ export const ProjectsPreview: React.FC = () => {
         </div>
 
         {/* Project Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div
+          className={`grid grid-cols-1 md:grid-cols-2 gap-6 ${projects.length > 2 ? 'lg:grid-cols-3' : ''}`}
+        >
           {filteredSlots.map((slot, idx) => {
             const title = lang === 'it' ? slot.titleIt : slot.titleEn;
             const desc = lang === 'it' ? slot.descIt : slot.descEn;
@@ -165,13 +222,17 @@ export const ProjectsPreview: React.FC = () => {
               >
                 <div>
                   <div className="aspect-[16/10] w-full rounded-xl overflow-hidden img-outline-dark mb-4 relative bg-[#0E131B]">
-                    {slot.coverImage && (
+                    {slot.coverImage ? (
                       <img
                         src={slot.coverImage}
                         alt={title}
                         className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                         loading="lazy"
                       />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <img src={fermiumLogo} alt="" className="w-16 h-16 rounded-xl opacity-40" />
+                      </div>
                     )}
                     <div className="absolute top-3 left-3">
                       <Badge variant="neutral">
@@ -238,7 +299,7 @@ export const ProjectsPreview: React.FC = () => {
                     <p className="text-sm sm:text-base text-text-secondary leading-relaxed">
                       {desc}
                     </p>
-                    <section className="mt-4 border-t border-white/20 pt-3 text-sm text-gray-200" aria-label={isIt ? 'Dati del progetto' : 'Project details'}><h4 className="font-semibold text-white">{isIt ? 'Dati del progetto' : 'Project details'}</h4><dl className="mt-2 space-y-1"><div><dt className="inline font-semibold">{isIt ? 'Stato: ' : 'Status: '}</dt><dd className="inline">{slot.status === 'planned' ? (isIt ? 'Pianificato' : 'Planned') : slot.status === 'in-progress' ? (isIt ? 'In corso' : 'In progress') : slot.status === 'completed' ? (isIt ? 'Completato' : 'Completed') : (isIt ? 'Non indicato' : 'Not specified')}</dd></div><div><dt className="inline font-semibold">{isIt ? 'Versione Minecraft: ' : 'Minecraft version: '}</dt><dd className="inline">{slot.version || (isIt ? 'Non indicata' : 'Not specified')}</dd></div><div><dt className="inline font-semibold">{isIt ? 'Data del progetto: ' : 'Project date: '}</dt><dd className="inline">{slot.projectDate || (isIt ? 'Non indicata' : 'Not specified')}</dd></div><div><dt className="inline font-semibold">{isIt ? 'Record (campo dedicato): ' : 'Record (dedicated field): '}</dt><dd className="inline">{(isIt ? slot.recordIt : slot.recordEn) || (isIt ? 'Non indicato' : 'Not specified')}</dd></div><div><dt className="inline font-semibold">{isIt ? 'Versione del record: ' : 'Record version: '}</dt><dd className="inline">{slot.recordVersion || (isIt ? 'Non indicata' : 'Not specified')}</dd></div><div><dt className="inline font-semibold">{isIt ? 'Fonte del record: ' : 'Record source: '}</dt><dd className="inline">{slot.recordSource && /^https?:\/\//i.test(slot.recordSource) ? <a className="underline hover:text-white focus-visible:outline focus-visible:outline-2" href={slot.recordSource} target="_blank" rel="noopener noreferrer">{isIt ? 'Apri la fonte' : 'Open source'}</a> : (isIt ? 'Non indicata' : 'Not specified')}</dd></div></dl></section>
+                    <ProjectDetails slot={slot} isIt={isIt} showMissing={isAdmin} />
                   </div>
                 </div>
               </div>
@@ -247,16 +308,20 @@ export const ProjectsPreview: React.FC = () => {
         </div>
       </div>
 
-      <ProjectFormModal
-        isOpen={modalOpen}
-        initialProject={editingProject}
-        totalProjects={projects.length}
-        onClose={() => {
-          setModalOpen(false);
-          setEditingProject(null);
-        }}
-        onSave={saveProject}
-      />
+      {isAdmin && (
+        <React.Suspense fallback={null}>
+          <ProjectFormModal
+            isOpen={modalOpen}
+            initialProject={editingProject}
+            totalProjects={projects.length}
+            onClose={() => {
+              setModalOpen(false);
+              setEditingProject(null);
+            }}
+            onSave={saveProject}
+          />
+        </React.Suspense>
+      )}
     </section>
   );
 };

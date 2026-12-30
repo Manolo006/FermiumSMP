@@ -44,6 +44,11 @@ rules_version = '2';
 //   - titleEn: string (required unless deleted == true, 1..160 chars)
 //   - descIt: string (required unless deleted == true, 1..2000 chars)
 //   - descEn: string (required unless deleted == true, 1..2000 chars)
+//   - status: string (optional, enum: '' | 'planned' | 'in-progress' | 'completed')
+//   - version, recordVersion: string (optional, 0..40 chars)
+//   - projectDate, recordDate: string (optional, 0..30 chars)
+//   - recordIt, recordEn: string (optional, 0..300 chars)
+//   - recordSource: string (optional, empty or http(s) URL)
 //   - coverImage: string (optional, empty, http(s), safe relative path, or raster data URL <= 950KB)
 //   - imageUrl: string (optional, alias of coverImage, same constraints)
 //   - deleted: bool (optional, tombstone flag)
@@ -58,7 +63,7 @@ rules_version = '2';
 //   - aspectClass: string (optional, 0..100 chars)
 //   - imageUrl: string (required unless deleted == true, http(s), safe relative path, or raster data URL <= 950KB)
 //   - title, titleIt, titleEn: string (optional, 0..160 chars)
-//   - caption: string (optional, 0..500 chars)
+//   - caption, captionIt, captionEn: string (optional, 0..500 chars)
 //   - deleted: bool (optional, tombstone flag)
 //   - createdAt, updatedAt, createdBy, updatedBy (optional audit fields)
 //
@@ -488,6 +493,8 @@ service cloud.firestore {
       let allowed = [
         'id', 'slotNumber', 'order', 'category', 'coverImage', 'imageUrl',
         'titleIt', 'titleEn', 'descIt', 'descEn',
+        'status', 'version', 'projectDate',
+        'recordIt', 'recordEn', 'recordVersion', 'recordDate', 'recordSource',
         'deleted', 'createdAt', 'updatedAt', 'createdBy', 'updatedBy'
       ];
       let validCategories = [
@@ -505,7 +512,15 @@ service cloud.firestore {
         isValidOptionalString(data, 'titleIt', 1, 160) &&
         isValidOptionalString(data, 'titleEn', 1, 160) &&
         isValidOptionalString(data, 'descIt', 1, 2000) &&
-        isValidOptionalString(data, 'descEn', 1, 2000);
+        isValidOptionalString(data, 'descEn', 1, 2000) &&
+        (!('status' in data) || data.status in ['', 'planned', 'in-progress', 'completed']) &&
+        isValidOptionalString(data, 'version', 0, 40) &&
+        isValidOptionalString(data, 'projectDate', 0, 30) &&
+        isValidOptionalString(data, 'recordIt', 0, 300) &&
+        isValidOptionalString(data, 'recordEn', 0, 300) &&
+        isValidOptionalString(data, 'recordVersion', 0, 40) &&
+        isValidOptionalString(data, 'recordDate', 0, 30) &&
+        (!('recordSource' in data) || data.recordSource == '' || isValidHttpUrl(data.recordSource));
 
       return optionalFieldsValid && (
         isTombstone(data) ||
@@ -516,7 +531,7 @@ service cloud.firestore {
     function isValidGalleryItem(data) {
       let allowed = [
         'id', 'slotNumber', 'order', 'aspectClass', 'imageUrl',
-        'title', 'titleIt', 'titleEn', 'caption',
+        'title', 'titleIt', 'titleEn', 'caption', 'captionIt', 'captionEn',
         'deleted', 'createdAt', 'updatedAt', 'createdBy', 'updatedBy'
       ];
       let optionalFieldsValid =
@@ -530,7 +545,9 @@ service cloud.firestore {
         isValidOptionalString(data, 'title', 0, 160) &&
         isValidOptionalString(data, 'titleIt', 0, 160) &&
         isValidOptionalString(data, 'titleEn', 0, 160) &&
-        isValidOptionalString(data, 'caption', 0, 500);
+        isValidOptionalString(data, 'caption', 0, 500) &&
+        isValidOptionalString(data, 'captionIt', 0, 500) &&
+        isValidOptionalString(data, 'captionEn', 0, 500);
 
       return optionalFieldsValid && (
         isTombstone(data) ||

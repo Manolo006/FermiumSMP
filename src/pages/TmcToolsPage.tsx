@@ -224,15 +224,16 @@ export const TmcToolsPage: React.FC = () => {
                 </span>
               </div>
 
-              <label className="block text-xs font-mono uppercase tracking-wider text-text-secondary mb-2">
+              <label htmlFor="tmc-total-items" className="block text-xs font-mono uppercase tracking-wider text-text-secondary mb-2">
                 {isIt ? 'Numero totale di Item' : 'Total Item Count'}
               </label>
               <input
+                id="tmc-total-items"
                 type="number"
                 min="0"
                 value={rawItemsInput}
                 onChange={(e) => setRawItemsInput(e.target.value)}
-                placeholder="Es. 17280"
+                placeholder={isIt ? 'Es. 17280' : 'e.g. 17280'}
                 className="w-full px-4 py-3 rounded-xl bg-[#0B0F14] border border-white/10 focus:border-accent-cyan focus:outline-none text-lg font-mono text-text-primary tabular-nums mb-3"
               />
               {/* Quick TMC Preset Chips */}
@@ -323,10 +324,11 @@ export const TmcToolsPage: React.FC = () => {
 
               <div className="grid grid-cols-3 gap-3 mb-6">
                 <div>
-                  <label className="block text-xs font-mono uppercase tracking-wider text-text-secondary mb-2">
+                  <label htmlFor="tmc-shulkers" className="block text-xs font-mono uppercase tracking-wider text-text-secondary mb-2">
                     Shulker Box
                   </label>
                   <input
+                    id="tmc-shulkers"
                     type="number"
                     min="0"
                     value={shulkerCountInput}
@@ -336,10 +338,11 @@ export const TmcToolsPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-mono uppercase tracking-wider text-text-secondary mb-2">
+                  <label htmlFor="tmc-stacks" className="block text-xs font-mono uppercase tracking-wider text-text-secondary mb-2">
                     Stack ({stackSize})
                   </label>
                   <input
+                    id="tmc-stacks"
                     type="number"
                     min="0"
                     value={stackCountInput}
@@ -349,10 +352,11 @@ export const TmcToolsPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-mono uppercase tracking-wider text-text-secondary mb-2">
+                  <label htmlFor="tmc-loose" className="block text-xs font-mono uppercase tracking-wider text-text-secondary mb-2">
                     {isIt ? 'Item Singoli' : 'Loose Items'}
                   </label>
                   <input
+                    id="tmc-loose"
                     type="number"
                     min="0"
                     value={looseItemsInput}
@@ -431,8 +435,10 @@ export const TmcToolsPage: React.FC = () => {
 
                 <div className="grid grid-cols-3 gap-2">
                   <div>
-                    <label className="block text-[10px] font-mono text-text-muted mb-1">X</label>
+                    <label htmlFor="tmc-ow-x" className="block text-[10px] font-mono text-text-muted mb-1">X</label>
                     <input
+                      id="tmc-ow-x"
+                      aria-label="Overworld X"
                       type="number"
                       value={owX}
                       onChange={(e) => handleOwChange('x', e.target.value)}
@@ -440,8 +446,10 @@ export const TmcToolsPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-mono text-text-muted mb-1">Y</label>
+                    <label htmlFor="tmc-ow-y" className="block text-[10px] font-mono text-text-muted mb-1">Y</label>
                     <input
+                      id="tmc-ow-y"
+                      aria-label="Overworld Y"
                       type="number"
                       value={owY}
                       onChange={(e) => handleOwChange('y', e.target.value)}
@@ -449,8 +457,10 @@ export const TmcToolsPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-mono text-text-muted mb-1">Z</label>
+                    <label htmlFor="tmc-ow-z" className="block text-[10px] font-mono text-text-muted mb-1">Z</label>
                     <input
+                      id="tmc-ow-z"
+                      aria-label="Overworld Z"
                       type="number"
                       value={owZ}
                       onChange={(e) => handleOwChange('z', e.target.value)}
@@ -487,8 +497,10 @@ export const TmcToolsPage: React.FC = () => {
 
                 <div className="grid grid-cols-3 gap-2">
                   <div>
-                    <label className="block text-[10px] font-mono text-text-muted mb-1">X</label>
+                    <label htmlFor="tmc-nether-x" className="block text-[10px] font-mono text-text-muted mb-1">X</label>
                     <input
+                      id="tmc-nether-x"
+                      aria-label="Nether X"
                       type="number"
                       value={netherX}
                       onChange={(e) => handleNetherChange('x', e.target.value)}
@@ -496,8 +508,10 @@ export const TmcToolsPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-mono text-text-muted mb-1">Y</label>
+                    <label htmlFor="tmc-nether-y" className="block text-[10px] font-mono text-text-muted mb-1">Y</label>
                     <input
+                      id="tmc-nether-y"
+                      aria-label="Nether Y"
                       type="number"
                       value={netherY}
                       onChange={(e) => handleNetherChange('y', e.target.value)}
@@ -505,8 +519,10 @@ export const TmcToolsPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-mono text-text-muted mb-1">Z</label>
+                    <label htmlFor="tmc-nether-z" className="block text-[10px] font-mono text-text-muted mb-1">Z</label>
                     <input
+                      id="tmc-nether-z"
+                      aria-label="Nether Z"
                       type="number"
                       value={netherZ}
                       onChange={(e) => handleNetherChange('z', e.target.value)}
@@ -548,10 +564,11 @@ export const TmcToolsPage: React.FC = () => {
                 </h3>
               </div>
 
-              <label className="block text-xs font-mono uppercase tracking-wider text-text-secondary mb-2">
+              <label htmlFor="tmc-items-hour" className="block text-xs font-mono uppercase tracking-wider text-text-secondary mb-2">
                 {isIt ? 'Produzione Farm (Item / Ora)' : 'Farm Output (Items / Hour)'}
               </label>
               <input
+                id="tmc-items-hour"
                 type="number"
                 min="0"
                 step="1000"

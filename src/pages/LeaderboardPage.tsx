@@ -928,7 +928,7 @@ export const LeaderboardPage: React.FC = () => {
                     key={row.entry.member.id}
                     type="button"
                     onClick={() => setSelectedModalMemberId(row.entry.member.id)}
-                    className="w-full px-4 sm:px-6 py-3.5 flex items-center gap-3 sm:gap-4 text-left hover:bg-white/[0.035] transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:bg-white/[0.05]"
+                    className="w-full px-4 sm:px-6 py-3.5 flex items-center gap-3 sm:gap-4 text-left hover:bg-white/[0.035] transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:bg-white/[0.05] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-cyan"
                   >
                     <span
                       className={`w-9 text-center py-1 rounded-lg text-xs font-mono font-semibold border shrink-0 tabular-nums ${getRankBadgeClass(

@@ -16,7 +16,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { TimelineEventFormModal } from '../components/admin/AdminModals';
+import { TimelineEventFormModal } from '../components/admin/lazyModals';
 import { useAdminAuth } from '../context/AdminAuthContext';
 import { useSiteContent } from '../context/SiteContentContext';
 import { formatTimelineDate } from '../data/timeline';
@@ -735,7 +735,7 @@ export const TimelinePage: React.FC = () => {
                     style={{ left: `${xPx}px` }}
                     title={`Day ${event.day} · ${titleText}`}
                     aria-label={`Day ${event.day}: ${titleText}`}
-                    className={`group/pin absolute top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 p-1.5 transition-transform duration-150 cursor-pointer focus:outline-none ${
+                    className={`group/pin absolute top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 p-1.5 transition-transform duration-150 cursor-pointer ${
                       isSelected ? 'scale-125' : 'hover:scale-125'
                     }`}
                   >
@@ -757,7 +757,7 @@ export const TimelinePage: React.FC = () => {
                       <span
                         className={`absolute ${
                           side === 'top' ? '-top-5' : 'top-5'
-                        } left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded bg-[#070A0F]/95 border border-white/15 group-hover/pin:border-accent-cyan/60 text-[9px] font-mono text-text-secondary group-hover/pin:text-white tabular-nums whitespace-nowrap`}
+                        } left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded bg-[#070A0F]/95 border border-white/15 group-hover/pin:border-accent-cyan/60 text-[11px] font-mono text-text-secondary group-hover/pin:text-white tabular-nums whitespace-nowrap`}
                       >
                         D{event.day}
                       </span>
@@ -790,7 +790,7 @@ export const TimelinePage: React.FC = () => {
                             ? { bottom: `calc(50% + ${stemHeight}px)` }
                             : { top: `calc(50% + ${stemHeight}px)` }),
                         }}
-                        className={`group/card absolute -translate-x-1/2 h-[88px] rounded-xl overflow-hidden isolate bg-[#070A10] text-left transition-[transform,box-shadow] duration-150 cursor-pointer active:scale-[0.97] focus:outline-none ${
+                        className={`group/card absolute -translate-x-1/2 h-[88px] rounded-xl overflow-hidden isolate bg-[#070A10] text-left transition-[transform,box-shadow] duration-150 cursor-pointer active:scale-[0.97] ${
                           event.isMajor
                             ? isSelected
                               ? 'ring-2 ring-inset ring-yellow-400 shadow-[0_0_24px_-4px_rgba(250,204,21,0.45)] z-30'
@@ -819,7 +819,7 @@ export const TimelinePage: React.FC = () => {
                         <div className="relative h-full p-2.5 flex flex-col justify-between">
                           <div className="flex items-center justify-between gap-1">
                             <span
-                              className={`px-1.5 py-0.5 rounded bg-[#06090E]/85 border text-[9px] font-mono font-semibold tabular-nums ${
+                              className={`px-1.5 py-0.5 rounded bg-[#06090E]/85 border text-[11px] font-mono font-semibold tabular-nums ${
                                 event.isMajor
                                   ? 'border-yellow-400/50 text-yellow-300'
                                   : 'border-accent-cyan/45 text-accent-cyan'
@@ -829,7 +829,7 @@ export const TimelinePage: React.FC = () => {
                             </span>
 
                             {event.versionTag && (
-                              <span className="px-1.5 py-0.5 rounded bg-yellow-400 text-[#070A0F] text-[9px] font-mono font-bold">
+                              <span className="px-1.5 py-0.5 rounded bg-yellow-400 text-[#070A0F] text-[11px] font-mono font-bold">
                                 v{event.versionTag}
                               </span>
                             )}
@@ -1073,7 +1073,7 @@ export const TimelinePage: React.FC = () => {
                         setSelectedId(ev.id);
                         focusDay(ev.day);
                       }}
-                      className={`group relative flex flex-col justify-end text-left w-full aspect-[16/10] rounded-2xl overflow-hidden isolate bg-[#080C12] transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 cursor-pointer active:scale-[0.98] focus:outline-none ${
+                      className={`group relative flex flex-col justify-end text-left w-full aspect-[16/10] rounded-2xl overflow-hidden isolate bg-[#080C12] transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 cursor-pointer active:scale-[0.98] ${
                         isSelected
                           ? ev.isMajor
                             ? 'ring-2 ring-inset ring-yellow-400 shadow-[0_0_24px_-6px_rgba(250,204,21,0.35)]'
@@ -1140,15 +1140,19 @@ export const TimelinePage: React.FC = () => {
       </div>
 
       {/* Add / Edit Modal */}
-      <TimelineEventFormModal
-        isOpen={modalOpen}
-        initialEvent={editingEvent}
-        onClose={() => {
-          setModalOpen(false);
-          setEditingEvent(null);
-        }}
-        onSave={saveTimelineEvent}
-      />
+      {isAdmin && (
+        <React.Suspense fallback={null}>
+          <TimelineEventFormModal
+            isOpen={modalOpen}
+            initialEvent={editingEvent}
+            onClose={() => {
+              setModalOpen(false);
+              setEditingEvent(null);
+            }}
+            onSave={saveTimelineEvent}
+          />
+        </React.Suspense>
+      )}
     </div>
   );
 };

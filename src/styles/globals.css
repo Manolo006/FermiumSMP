@@ -33,7 +33,8 @@
   }
 
   section[id] {
-    scroll-margin-top: 6rem;
+    /* Section padding already clears the fixed navbar. */
+    scroll-margin-top: 0;
   }
 
   :focus-visible {

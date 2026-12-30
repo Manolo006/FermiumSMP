@@ -351,7 +351,7 @@ export const ChunkLoaderPage: React.FC = () => {
               type="number"
               min={5}
               max={100}
-              aria-label="Grid columns"
+              aria-label={isIt ? 'Colonne griglia' : 'Grid columns'}
               value={gridColsInput}
               onChange={(e) => setGridColsInput(e.target.value)}
               className="w-14 bg-white/[0.05] rounded px-1.5 py-0.5 text-center text-xs font-mono text-text-primary focus:outline-none focus:ring-1 focus:ring-accent-cyan"
@@ -361,7 +361,7 @@ export const ChunkLoaderPage: React.FC = () => {
               type="number"
               min={5}
               max={100}
-              aria-label="Grid rows"
+              aria-label={isIt ? 'Righe griglia' : 'Grid rows'}
               value={gridRowsInput}
               onChange={(e) => setGridRowsInput(e.target.value)}
               className="w-14 bg-white/[0.05] rounded px-1.5 py-0.5 text-center text-xs font-mono text-text-primary focus:outline-none focus:ring-1 focus:ring-accent-cyan"
@@ -418,16 +418,18 @@ export const ChunkLoaderPage: React.FC = () => {
               <span className="text-[10px] font-mono text-text-muted">X</span>
               <input
                 type="number"
+                aria-label={isIt ? 'Vai alla coordinata X' : 'Jump to X coordinate'}
                 value={jumpXInput}
                 onChange={(e) => setJumpXInput(e.target.value)}
-                className="w-16 bg-transparent text-xs font-mono text-text-primary focus:outline-none"
+                className="w-16 bg-transparent text-xs font-mono text-text-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-accent-cyan"
               />
               <span className="text-[10px] font-mono text-text-muted">Z</span>
               <input
                 type="number"
+                aria-label={isIt ? 'Vai alla coordinata Z' : 'Jump to Z coordinate'}
                 value={jumpZInput}
                 onChange={(e) => setJumpZInput(e.target.value)}
-                className="w-16 bg-transparent text-xs font-mono text-text-primary focus:outline-none"
+                className="w-16 bg-transparent text-xs font-mono text-text-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-accent-cyan"
               />
               <button
                 type="button"
@@ -464,7 +466,7 @@ export const ChunkLoaderPage: React.FC = () => {
                 }}
                 className="px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-[10px] font-mono text-text-muted hover:text-text-primary cursor-pointer"
               >
-                Centro [{viewCX}, {viewCZ}]
+                {isIt ? 'Centro' : 'Center'} [{viewCX}, {viewCZ}]
               </button>
               <button
                 type="button"
@@ -542,6 +544,17 @@ export const ChunkLoaderPage: React.FC = () => {
                     <button
                       key={k}
                       type="button"
+                      aria-pressed={isSelected}
+                      aria-label={`Chunk ${cx}, ${cz}`}
+                      onClick={(e) => {
+                        // Keyboard activation only; pointer input is handled by the marquee
+                        if (e.detail !== 0) return;
+                        setSelectedChunks((prev) => {
+                          const next = new Set(prev);
+                          if (!next.delete(k)) next.add(k);
+                          return next;
+                        });
+                      }}
                       onPointerDown={(e) => handleCellPointerDown(e, cx, cz)}
                       onPointerEnter={(e) => handleCellPointerEnter(e, cx, cz)}
                       className={`aspect-square rounded-[3px] border text-[8px] font-mono flex items-center justify-center leading-none transition-colors cursor-crosshair select-none ${cellClasses} ${selectionRing}`}
@@ -599,8 +612,13 @@ export const ChunkLoaderPage: React.FC = () => {
               onClick={() => setActiveOption('portal')}
               role="button"
               tabIndex={0}
+              aria-pressed={activeOption === 'portal'}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') setActiveOption('portal');
+                if (e.target !== e.currentTarget) return;
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setActiveOption('portal');
+                }
               }}
               className={`w-full p-4 rounded-2xl border text-left transition-all cursor-pointer space-y-3 ${
                 activeOption === 'portal'
@@ -629,7 +647,9 @@ export const ChunkLoaderPage: React.FC = () => {
                     {portalSolution.placements.length}
                   </div>
                   <div className="text-[10px] font-mono uppercase text-text-muted">
-                    {portalSolution.placements.length === 1 ? 'portale' : 'portali'}
+                    {portalSolution.placements.length === 1
+                      ? isIt ? 'portale' : 'portal'
+                      : isIt ? 'portali' : 'portals'}
                   </div>
                 </div>
               </div>
@@ -646,7 +666,7 @@ export const ChunkLoaderPage: React.FC = () => {
                     type="number"
                     min={1}
                     max={21}
-                    aria-label="Portal loader size"
+                    aria-label={isIt ? 'Dimensione loader portale' : 'Portal loader size'}
                     value={portalSideInput}
                     onChange={(e) => setPortalSideInput(e.target.value)}
                     className="w-14 bg-[#101216] border border-white/15 rounded-lg px-2 py-1 text-center text-xs font-mono text-text-primary focus:outline-none focus:border-purple-400"
@@ -656,7 +676,7 @@ export const ChunkLoaderPage: React.FC = () => {
                     type="button"
                     onClick={() => setPortalSideInput(reqMode === 'entity' ? '3' : '5')}
                     className="p-1 rounded hover:bg-white/[0.07] text-text-muted hover:text-text-primary cursor-pointer"
-                    title="Reset vanilla default"
+                    title={isIt ? 'Ripristina default vanilla' : 'Reset vanilla default'}
                   >
                     <RotateCcw className="w-3 h-3" />
                   </button>
@@ -669,8 +689,13 @@ export const ChunkLoaderPage: React.FC = () => {
               onClick={() => setActiveOption('pearl')}
               role="button"
               tabIndex={0}
+              aria-pressed={activeOption === 'pearl'}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') setActiveOption('pearl');
+                if (e.target !== e.currentTarget) return;
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setActiveOption('pearl');
+                }
               }}
               className={`w-full p-4 rounded-2xl border text-left transition-all cursor-pointer space-y-3 ${
                 activeOption === 'pearl'
@@ -699,7 +724,9 @@ export const ChunkLoaderPage: React.FC = () => {
                     {pearlSolution.placements.length}
                   </div>
                   <div className="text-[10px] font-mono uppercase text-text-muted">
-                    {pearlSolution.placements.length === 1 ? 'perla' : 'perle'}
+                    {pearlSolution.placements.length === 1
+                      ? isIt ? 'perla' : 'pearl'
+                      : isIt ? 'perle' : 'pearls'}
                   </div>
                 </div>
               </div>
@@ -716,7 +743,7 @@ export const ChunkLoaderPage: React.FC = () => {
                     type="number"
                     min={1}
                     max={21}
-                    aria-label="Pearl loader size"
+                    aria-label={isIt ? 'Dimensione loader perla' : 'Pearl loader size'}
                     value={pearlSideInput}
                     onChange={(e) => setPearlSideInput(e.target.value)}
                     className="w-14 bg-[#101216] border border-white/15 rounded-lg px-2 py-1 text-center text-xs font-mono text-text-primary focus:outline-none focus:border-teal-400"
@@ -726,7 +753,7 @@ export const ChunkLoaderPage: React.FC = () => {
                     type="button"
                     onClick={() => setPearlSideInput(reqMode === 'entity' ? '1' : '3')}
                     className="p-1 rounded hover:bg-white/[0.07] text-text-muted hover:text-text-primary cursor-pointer"
-                    title="Reset vanilla default"
+                    title={isIt ? 'Ripristina default vanilla' : 'Reset vanilla default'}
                   >
                     <RotateCcw className="w-3 h-3" />
                   </button>
@@ -739,8 +766,13 @@ export const ChunkLoaderPage: React.FC = () => {
               onClick={() => setActiveOption('player')}
               role="button"
               tabIndex={0}
+              aria-pressed={activeOption === 'player'}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') setActiveOption('player');
+                if (e.target !== e.currentTarget) return;
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setActiveOption('player');
+                }
               }}
               className={`w-full p-4 rounded-2xl border text-left transition-all cursor-pointer space-y-3 ${
                 activeOption === 'player'
@@ -755,7 +787,7 @@ export const ChunkLoaderPage: React.FC = () => {
                   </div>
                   <div>
                     <div className="text-sm font-heading font-bold text-text-primary">
-                      Player AFK (Raggio {simDistance} · {simDistance * 2 + 1}×{simDistance * 2 + 1})
+                      Player AFK ({isIt ? 'Raggio' : 'Radius'} {simDistance} · {simDistance * 2 + 1}×{simDistance * 2 + 1})
                     </div>
                     <div className="text-xs text-text-secondary mt-0.5">
                       {isIt
@@ -777,14 +809,14 @@ export const ChunkLoaderPage: React.FC = () => {
                 className="flex items-center justify-between gap-3 pt-2 border-t border-white/[0.07]"
               >
                 <span className="text-[11px] font-mono text-text-muted">
-                  Simulation Distance (raggio chunk):
+                  {isIt ? 'Simulation Distance (raggio chunk):' : 'Simulation Distance (chunk radius):'}
                 </span>
                 <div className="inline-flex items-center gap-1.5">
                   <input
                     type="number"
                     min={1}
                     max={100}
-                    aria-label="Player simulation distance"
+                    aria-label={isIt ? 'Simulation distance del player' : 'Player simulation distance'}
                     value={simDistInput}
                     onChange={(e) => setSimDistInput(e.target.value)}
                     className="w-16 bg-[#101216] border border-white/15 rounded-lg px-2 py-1 text-center text-xs font-mono text-text-primary focus:outline-none focus:border-amber-400"
@@ -794,7 +826,7 @@ export const ChunkLoaderPage: React.FC = () => {
                     type="button"
                     onClick={() => setSimDistInput('17')}
                     className="p-1 rounded hover:bg-white/[0.07] text-text-muted hover:text-text-primary cursor-pointer"
-                    title="Reset default (17)"
+                    title={isIt ? 'Ripristina default (17)' : 'Reset default (17)'}
                   >
                     <RotateCcw className="w-3 h-3" />
                   </button>

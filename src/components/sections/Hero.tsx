@@ -2,20 +2,22 @@ import React, { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { ArrowRight, Grid3X3, Map, MessageSquare, Sparkles } from 'lucide-react';
-import fermiumLogo from '../../assets/logo/Fermium_logo.png';
-import heroScreenshot from '../../assets/images/5.png';
+import fermiumLogo from '../../assets/logo/logo.webp';
+import heroScreenshot from '../../assets/images/5.webp';
+import heroScreenshotSmall from '../../assets/images/5-960.webp';
 import { DISCORD_INVITE_URL } from '../../config/links';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { prefersReducedMotion, scrollBehavior } from '../../utils/motion';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 
 export const Hero: React.FC = () => {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const sectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const ctx = gsap.context(() => {
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (prefersReducedMotion()) return;
 
       gsap.from('.hero-anim', {
         opacity: 0,
@@ -83,7 +85,7 @@ export const Hero: React.FC = () => {
             size="lg"
             icon={<ArrowRight className="w-4 h-4" />}
             onClick={() =>
-              document.getElementById('tools-hub')?.scrollIntoView({ behavior: 'smooth' })
+              document.getElementById('tools-hub')?.scrollIntoView({ behavior: scrollBehavior() })
             }
             className="w-full sm:w-auto min-w-[195px]"
           >
@@ -107,21 +109,21 @@ export const Hero: React.FC = () => {
         <div className="hero-anim flex flex-wrap items-center justify-center gap-2 mb-14">
           <Link
             to="/world"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono text-text-secondary bg-white/[0.03] border border-white/[0.08] hover:border-accent-cyan/40 hover:text-accent-cyan transition-[color,border-color,background-color] duration-150"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full text-xs font-mono text-text-secondary bg-white/[0.03] border border-white/[0.08] hover:border-accent-cyan/40 hover:text-accent-cyan transition-[color,border-color,background-color] duration-150"
           >
             <Map className="w-3.5 h-3.5 text-accent-cyan" />
             <span>{t.nav.worldMap}</span>
           </Link>
           <Link
             to="/tools/enchanting"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono text-text-secondary bg-white/[0.03] border border-white/[0.08] hover:border-accent-cyan/40 hover:text-accent-cyan transition-[color,border-color,background-color] duration-150"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full text-xs font-mono text-text-secondary bg-white/[0.03] border border-white/[0.08] hover:border-accent-cyan/40 hover:text-accent-cyan transition-[color,border-color,background-color] duration-150"
           >
             <Sparkles className="w-3.5 h-3.5 text-accent-cyan" />
             <span>{t.nav.enchanting}</span>
           </Link>
           <Link
             to="/tools/chunk-loader"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono text-text-secondary bg-white/[0.03] border border-white/[0.08] hover:border-accent-cyan/40 hover:text-accent-cyan transition-[color,border-color,background-color] duration-150"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full text-xs font-mono text-text-secondary bg-white/[0.03] border border-white/[0.08] hover:border-accent-cyan/40 hover:text-accent-cyan transition-[color,border-color,background-color] duration-150"
           >
             <Grid3X3 className="w-3.5 h-3.5 text-accent-cyan" />
             <span>{t.nav.chunkLoader}</span>
@@ -134,7 +136,12 @@ export const Hero: React.FC = () => {
             <div className="aspect-[16/9] w-full rounded-xl overflow-hidden img-outline-dark relative bg-[#0E131B]">
               <img
                 src={heroScreenshot}
-                alt="Fermium SMP World Perimeter"
+                srcSet={`${heroScreenshotSmall} 960w, ${heroScreenshot} 1920w`}
+                sizes="(min-width: 960px) 876px, 92vw"
+                width={1920}
+                height={1009}
+                fetchPriority="high"
+                alt={lang === 'it' ? 'Il mondo di Fermium SMP' : 'The Fermium SMP world'}
                 className="w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#0B0F14]/65 via-transparent to-transparent pointer-events-none" />

@@ -10,7 +10,6 @@ import {
 } from 'firebase/auth';
 import { doc, getDoc, serverTimestamp, setDoc, type Firestore } from 'firebase/firestore';
 import {
-  getAllowedAdminEmails,
   getFirebaseServices,
   isAllowedAdminEmail,
   isFirebaseConfigured,
@@ -110,7 +109,8 @@ async function verifyAdminWithFirestore(db: Firestore, user: User): Promise<bool
             (v): v is string => typeof v === 'string' && v.includes('@')
           )
         : [];
-    saveRuntimeAdminEmails([...getAllowedAdminEmails(), ...docEmails, email]);
+    // Firestore is the source of truth: merging the local cache would restore revoked admins.
+    saveRuntimeAdminEmails([...docEmails, email]);
     return true;
   } catch (err: unknown) {
     const code = (err as { code?: string })?.code || '';

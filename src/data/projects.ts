@@ -1,9 +1,9 @@
 import type { ProjectSlot } from '../types';
-import shot1 from '../assets/images/1.png';
-import shot2 from '../assets/images/2.png';
-import shot3 from '../assets/images/3.png';
-import shot4 from '../assets/images/4.png';
-import shot5 from '../assets/images/5.png';
+import shot1 from '../assets/images/1.webp';
+import shot2 from '../assets/images/2.webp';
+import shot3 from '../assets/images/3.webp';
+import shot4 from '../assets/images/4.webp';
+import shot5 from '../assets/images/5.webp';
 
 export const projectSlots: ProjectSlot[] = [
   {

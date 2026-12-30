@@ -15,16 +15,18 @@ import {
   Activity,
   MessageSquare,
 } from 'lucide-react';
-import fermiumLogo from '../../assets/logo/Fermium_logo.png';
+import fermiumLogo from '../../assets/logo/logo.webp';
 import { DISCORD_INVITE_URL } from '../../config/links';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { useScrollToSection } from '../../hooks/useScrollToSection';
 import { Button } from '../ui/Button';
 
 export const Navbar: React.FC = () => {
   const { lang, setLang, t } = useLanguage();
   const location = useLocation();
   const [isScrolled, setIsScrolled] = useState(false);
-  const [scrollProgress, setScrollProgress] = useState(0);
+  const progressRef = useRef<HTMLDivElement | null>(null);
+  const goToSection = useScrollToSection();
   const [activeSection, setActiveSection] = useState<string>('home');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [communityOpen, setCommunityOpen] = useState(false);
@@ -45,7 +47,12 @@ export const Navbar: React.FC = () => {
       setIsScrolled(y > 16);
       const docHeight =
         document.documentElement.scrollHeight - window.innerHeight;
-      setScrollProgress(docHeight > 0 ? Math.min(1, Math.max(0, y / docHeight)) : 0);
+      const progress = docHeight > 0 ? Math.min(1, Math.max(0, y / docHeight)) : 0;
+      // Written straight to the DOM: re-rendering the whole navbar on every scroll tick is wasteful.
+      if (progressRef.current) {
+        progressRef.current.style.transform = `scaleX(${progress})`;
+        progressRef.current.style.opacity = y > 16 && progress > 0.01 ? '0.85' : '0';
+      }
     };
     handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
@@ -136,18 +143,11 @@ export const Navbar: React.FC = () => {
     setMobileMenuOpen(false);
     setCommunityOpen(false);
     setToolsOpen(false);
-    if (location.pathname !== '/') {
-      window.location.hash = `#/`;
-      setTimeout(() => {
-        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-      }, 120);
-    } else {
-      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-    }
+    goToSection(id);
   };
 
   const navBtnClass = (isActive: boolean) =>
-    `relative px-3.5 py-2 rounded-xl text-sm transition-[color,background-color] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-cyan/80 ${
+    `relative whitespace-nowrap px-2.5 xl:px-3.5 py-2 rounded-xl text-sm transition-[color,background-color] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-cyan/80 ${
       isActive
         ? 'text-accent-cyan bg-accent-cyan/[0.08] font-medium'
         : 'text-text-secondary hover:text-text-primary hover:bg-white/[0.04]'
@@ -158,6 +158,13 @@ export const Navbar: React.FC = () => {
       {/* Skip to content link for keyboard accessibility */}
       <a
         href="#main-content"
+        onClick={(e) => {
+          // HashRouter would treat #main-content as a route.
+          e.preventDefault();
+          const main = document.getElementById('main-content');
+          main?.focus();
+          main?.scrollIntoView();
+        }}
         className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-accent-cyan focus:text-[#061018] focus:font-heading focus:font-semibold focus:text-sm focus:shadow-glow-cyan"
       >
         {t.nav.skipToContent}
@@ -179,11 +186,8 @@ export const Navbar: React.FC = () => {
           className="pointer-events-none absolute bottom-0 left-4 right-4 h-[1.5px] overflow-hidden rounded-full"
         >
           <div
-            className="h-full bg-gradient-to-r from-accent-cyan-deep via-accent-cyan to-accent-cyan-hover origin-left transition-opacity duration-200"
-            style={{
-              transform: `scaleX(${scrollProgress})`,
-              opacity: isScrolled && scrollProgress > 0.01 ? 0.85 : 0,
-            }}
+            ref={progressRef}
+            className="h-full opacity-0 bg-gradient-to-r from-accent-cyan-deep via-accent-cyan to-accent-cyan-hover origin-left transition-opacity duration-200"
           />
         </div>
 
@@ -196,7 +200,7 @@ export const Navbar: React.FC = () => {
           >
             <img
               src={fermiumLogo}
-              alt="Fermium SMP"
+              alt=""
               className="w-8 h-8 object-contain transition-transform duration-200 ease-out-Quart group-hover:scale-105"
             />
             <span className="font-heading font-bold text-base sm:text-lg tracking-tight text-text-primary">
@@ -205,7 +209,7 @@ export const Navbar: React.FC = () => {
           </button>
 
           {/* Desktop Navigation (strictly ordered top-to-bottom matching Home.tsx) */}
-          <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-1">
+          <nav aria-label={lang === 'it' ? 'Navigazione principale' : 'Main navigation'} className="hidden lg:flex items-center gap-1">
             <button
               type="button"
               onClick={() => scrollToSection('home')}
@@ -237,11 +241,12 @@ export const Navbar: React.FC = () => {
                 type="button"
                 aria-expanded={communityOpen}
                 aria-haspopup="true"
-                onClick={() => {
-                  setCommunityOpen(!communityOpen);
+                onClick={(e) => {
+                  // Hover already opened it for mouse users: only the keyboard toggles.
+                  setCommunityOpen(e.detail === 0 ? !communityOpen : true);
                   setToolsOpen(false);
                 }}
-                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm transition-[color,background-color] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-cyan/80 ${
+                className={`flex items-center gap-1.5 whitespace-nowrap px-2.5 xl:px-3.5 py-2 rounded-xl text-sm transition-[color,background-color] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-cyan/80 ${
                   communityOpen || (isHomeRoute && (activeSection === 'members' || activeSection === 'projects'))
                     ? 'text-accent-cyan bg-accent-cyan/[0.08] font-medium'
                     : 'text-text-secondary hover:text-text-primary hover:bg-white/[0.04]'
@@ -343,11 +348,11 @@ export const Navbar: React.FC = () => {
                 type="button"
                 aria-expanded={toolsOpen}
                 aria-haspopup="true"
-                onClick={() => {
-                  setToolsOpen(!toolsOpen);
+                onClick={(e) => {
+                  setToolsOpen(e.detail === 0 ? !toolsOpen : true);
                   setCommunityOpen(false);
                 }}
-                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm transition-[color,background-color] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-cyan/80 ${
+                className={`flex items-center gap-1.5 whitespace-nowrap px-2.5 xl:px-3.5 py-2 rounded-xl text-sm transition-[color,background-color] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-cyan/80 ${
                   toolsOpen || isToolsRoute || (isHomeRoute && activeSection === 'tools-hub')
                     ? 'text-accent-cyan bg-accent-cyan/[0.08] font-medium'
                     : 'text-text-secondary hover:text-text-primary hover:bg-white/[0.04]'
@@ -482,7 +487,7 @@ export const Navbar: React.FC = () => {
             {/* IT / EN Switcher */}
             <div
               role="group"
-              aria-label="Language"
+              aria-label={lang === 'it' ? 'Lingua' : 'Language'}
               className="inline-flex items-center p-1 rounded-xl bg-white/[0.04] border border-white/10"
             >
               <button
@@ -527,14 +532,14 @@ export const Navbar: React.FC = () => {
           <div className="flex lg:hidden items-center gap-2">
             <div
               role="group"
-              aria-label="Language"
+              aria-label={lang === 'it' ? 'Lingua' : 'Language'}
               className="inline-flex items-center p-0.5 rounded-lg bg-white/[0.04] border border-white/10"
             >
               <button
                 type="button"
                 aria-pressed={lang === 'it'}
                 onClick={() => setLang('it')}
-                className={`px-2 py-1 rounded-md text-[11px] font-mono font-medium cursor-pointer ${
+                className={`min-w-[36px] min-h-[36px] px-2 rounded-md text-xs font-mono font-medium cursor-pointer ${
                   lang === 'it' ? 'bg-accent-cyan text-[#061018] font-semibold' : 'text-text-secondary'
                 }`}
               >
@@ -544,7 +549,7 @@ export const Navbar: React.FC = () => {
                 type="button"
                 aria-pressed={lang === 'en'}
                 onClick={() => setLang('en')}
-                className={`px-2 py-1 rounded-md text-[11px] font-mono font-medium cursor-pointer ${
+                className={`min-w-[36px] min-h-[36px] px-2 rounded-md text-xs font-mono font-medium cursor-pointer ${
                   lang === 'en' ? 'bg-accent-cyan text-[#061018] font-semibold' : 'text-text-secondary'
                 }`}
               >
@@ -557,7 +562,11 @@ export const Navbar: React.FC = () => {
               aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="p-2.5 rounded-xl bg-white/[0.05] border border-white/10 text-text-secondary hover:text-white cursor-pointer active:scale-[0.96] transition-[transform,color]"
-              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-label={
+                mobileMenuOpen
+                  ? lang === 'it' ? 'Chiudi menu' : 'Close menu'
+                  : lang === 'it' ? 'Apri menu' : 'Open menu'
+              }
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
@@ -24,6 +24,7 @@ import {
   getAllowedAdminEmails,
   saveRuntimeAdminEmails,
 } from '../config/firebase';
+import { useScrollToSection } from '../hooks/useScrollToSection';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import {
@@ -33,12 +34,13 @@ import {
   SchematicFormModal,
   TimelineEventFormModal,
   VideoFormModal,
-} from '../components/admin/AdminModals';
+} from '../components/admin/lazyModals';
 
 export const StaffPage: React.FC = () => {
   const { lang } = useLanguage();
   const isIt = lang === 'it';
   const navigate = useNavigate();
+  const jumpToHomeSection = useScrollToSection();
 
   const {
     isAdmin,
@@ -81,6 +83,12 @@ export const StaffPage: React.FC = () => {
     null | 'member' | 'project' | 'gallery' | 'video' | 'schematic' | 'timeline'
   >(null);
 
+  // After login the list comes from Firestore: refresh the field so that saving
+  // never overwrites it with an outdated local copy.
+  useEffect(() => {
+    if (firebaseVerified) setEmailsInput(getAllowedAdminEmails().join(', '));
+  }, [firebaseVerified]);
+
   const handleSaveEmails = async () => {
     setConfigFeedback(null);
     const emailParts = emailsInput
@@ -110,13 +118,6 @@ export const StaffPage: React.FC = () => {
         text: err instanceof Error ? err.message : String(err),
       });
     }
-  };
-
-  const jumpToHomeSection = (sectionId: string) => {
-    navigate('/');
-    setTimeout(() => {
-      document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
-    }, 150);
   };
 
   const dashboardCards = [
@@ -252,7 +253,7 @@ export const StaffPage: React.FC = () => {
               onClick={clearAuthError}
               className="text-xs font-mono text-rose-200/80 hover:text-white cursor-pointer"
             >
-              Chiudi
+              {isIt ? 'Chiudi' : 'Close'}
             </button>
           </div>
         )}
@@ -435,38 +436,42 @@ export const StaffPage: React.FC = () => {
       </div>
 
       {/* Quick-action Modals inside Dashboard */}
-      <MemberFormModal
-        isOpen={openModal === 'member'}
-        onClose={() => setOpenModal(null)}
-        onSave={saveMember}
-      />
-      <ProjectFormModal
-        isOpen={openModal === 'project'}
-        totalProjects={projects.length}
-        onClose={() => setOpenModal(null)}
-        onSave={saveProject}
-      />
-      <GalleryFormModal
-        isOpen={openModal === 'gallery'}
-        totalPhotos={gallery.length}
-        onClose={() => setOpenModal(null)}
-        onSave={saveGalleryPhoto}
-      />
-      <VideoFormModal
-        isOpen={openModal === 'video'}
-        onClose={() => setOpenModal(null)}
-        onSave={addVideo}
-      />
-      <SchematicFormModal
-        isOpen={openModal === 'schematic'}
-        onClose={() => setOpenModal(null)}
-        onSave={saveSchematic}
-      />
-      <TimelineEventFormModal
-        isOpen={openModal === 'timeline'}
-        onClose={() => setOpenModal(null)}
-        onSave={saveTimelineEvent}
-      />
+      {isAdmin && openModal && (
+        <React.Suspense fallback={null}>
+          <MemberFormModal
+            isOpen={openModal === 'member'}
+            onClose={() => setOpenModal(null)}
+            onSave={saveMember}
+          />
+          <ProjectFormModal
+            isOpen={openModal === 'project'}
+            totalProjects={projects.length}
+            onClose={() => setOpenModal(null)}
+            onSave={saveProject}
+          />
+          <GalleryFormModal
+            isOpen={openModal === 'gallery'}
+            totalPhotos={gallery.length}
+            onClose={() => setOpenModal(null)}
+            onSave={saveGalleryPhoto}
+          />
+          <VideoFormModal
+            isOpen={openModal === 'video'}
+            onClose={() => setOpenModal(null)}
+            onSave={addVideo}
+          />
+          <SchematicFormModal
+            isOpen={openModal === 'schematic'}
+            onClose={() => setOpenModal(null)}
+            onSave={saveSchematic}
+          />
+          <TimelineEventFormModal
+            isOpen={openModal === 'timeline'}
+            onClose={() => setOpenModal(null)}
+            onSave={saveTimelineEvent}
+          />
+        </React.Suspense>
+      )}
     </div>
   );
 };

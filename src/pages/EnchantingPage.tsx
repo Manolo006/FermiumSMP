@@ -324,7 +324,7 @@ export const EnchantingPage: React.FC = () => {
                       {isIt ? item.nameIt.split(' (')[0] : item.nameEn.split(' (')[0]}
                     </div>
                     <div className="text-[10px] font-mono text-text-muted truncate tabular-nums">
-                      {item.compatibleEnchantments.length} inc.
+                      {item.compatibleEnchantments.length} {isIt ? 'inc.' : 'ench.'}
                     </div>
                   </div>
                 </button>
@@ -502,15 +502,15 @@ export const EnchantingPage: React.FC = () => {
             {showAdvanced && (
               <div className="mt-4 p-4 rounded-xl bg-[#0B0F14] border border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-heading font-medium text-text-primary mb-1">
+                  <div id="prior-uses-label" className="block text-xs font-heading font-medium text-text-primary mb-1">
                     {isIt ? 'Usi Incudine Precedenti sull’Oggetto Base' : 'Target Item Prior Anvil Uses'}
-                  </label>
+                  </div>
                   <p className="text-[11px] text-text-secondary mb-2 tabular-nums">
                     {isIt
                       ? `Penalità attuale: ${priorWorkPenalty(initialItemWorkCount)} livelli (${initialItemWorkCount} utilizzi)`
                       : `Current penalty: ${priorWorkPenalty(initialItemWorkCount)} levels (${initialItemWorkCount} uses)`}
                   </p>
-                  <div className="flex items-center gap-1.5">
+                  <div role="group" aria-labelledby="prior-uses-label" className="flex items-center gap-1.5">
                     {[0, 1, 2, 3, 4].map((uses) => (
                       <button
                         key={uses}
@@ -530,9 +530,9 @@ export const EnchantingPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-heading font-medium text-text-primary mb-1">
+                  <div id="rename-item-label" className="block text-xs font-heading font-medium text-text-primary mb-1">
                     {isIt ? 'Rinomina Oggetto in Contemporanea' : 'Rename Item During Process'}
-                  </label>
+                  </div>
                   <p className="text-[11px] text-text-secondary mb-2">
                     {isIt
                       ? 'Aggiunge 1 livello di costo alla prima combinazione con l’oggetto.'
@@ -541,6 +541,7 @@ export const EnchantingPage: React.FC = () => {
                   <button
                     type="button"
                     aria-pressed={renameItem}
+                    aria-describedby="rename-item-label"
                     onClick={() => setRenameItem(!renameItem)}
                     className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-mono transition-colors cursor-pointer ${
                       renameItem
