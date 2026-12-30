@@ -4,6 +4,12 @@ import shot2 from '../assets/images/2.webp';
 import shot3 from '../assets/images/3.webp';
 import shot4 from '../assets/images/4.webp';
 import shot5 from '../assets/images/5.webp';
+import ironFarm from '../assets/images/iron-farm.webp';
+
+/** Covers for projects created in the staff panel; a photo uploaded there takes priority. */
+export const fallbackProjectCovers: Record<string, string> = {
+  'proj-1024-pod-iron-farm-lqivs': ironFarm,
+};
 
 export const projectSlots: ProjectSlot[] = [
   {

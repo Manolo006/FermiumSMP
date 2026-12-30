@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ChevronLeft, ChevronRight, FolderPlus, Pencil, Trash2, X } from 'lucide-react';
 import { FermiumLogo } from '../brand/FermiumLogo';
 import type { ProjectCategoryKey, ProjectSlot } from '../../types';
+import { fallbackProjectCovers } from '../../data/projects';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useSiteContent } from '../../context/SiteContentContext';
@@ -196,6 +197,7 @@ export const ProjectsPreview: React.FC = () => {
           {filteredSlots.map((slot, idx) => {
             const title = lang === 'it' ? slot.titleIt : slot.titleEn;
             const desc = lang === 'it' ? slot.descIt : slot.descEn;
+            const cover = slot.coverImage || fallbackProjectCovers[slot.id];
             const globalIndex = projects.findIndex((p) => p.id === slot.id);
             const prevVisible = idx > 0 ? filteredSlots[idx - 1] : null;
             const nextVisible = idx < filteredSlots.length - 1 ? filteredSlots[idx + 1] : null;
@@ -216,11 +218,11 @@ export const ProjectsPreview: React.FC = () => {
                 <div
                   className={`relative overflow-hidden aspect-[16/10] ${
                     asRows ? 'lg:col-span-7 lg:aspect-auto lg:min-h-[26rem]' : ''
-                  } ${slot.coverImage ? 'bg-bg-card' : 'chunk-grid'}`}
+                  } ${cover ? 'bg-bg-card' : 'chunk-grid'}`}
                 >
-                  {slot.coverImage ? (
+                  {cover ? (
                     <img
-                      src={slot.coverImage}
+                      src={cover}
                       alt={title}
                       className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                       loading="lazy"
